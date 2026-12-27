@@ -1,0 +1,1210 @@
+diff --git a/arb/intl_en.arb b/arb/intl_en.arb
+index 8996180..224f25b 100644
+--- a/arb/intl_en.arb
++++ b/arb/intl_en.arb
+@@ -823,6 +823,16 @@
+   "restoreAllData": "Restore all data",
+   "addProfile": "Add profile",
+   "delayTest": "Delay test",
++  "batchCheck": "Batch check",
++  "batchCheckHint": "Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.",
++  "batchCheckSpeedSize": "Download per node",
++  "batchCheckWithSpeed": "Download speed",
++  "batchCheckSortScore": "Purity",
++  "batchCheckProgress": "Checked {done} of {total}",
++  "batchCheckNoNodes": "No checkable nodes in this group",
++  "batchCheckSkipped": "{count} info or group entries skipped",
++  "batchCheckPurity": "Purity",
++  "batchCheckCoreStopped": "Start the core first, then run the batch check",
+   "testingDelay": "Testing latency",
+   "proxyGroupEmpty": "Proxy group is empty",
+   "confirmExitWindow": "Are you sure you want to exit the current window?",
+diff --git a/arb/intl_zh.arb b/arb/intl_zh.arb
+index 478c2d5..4c190d3 100644
+--- a/arb/intl_zh.arb
++++ b/arb/intl_zh.arb
+@@ -749,6 +749,16 @@
+   "restoreAllData": "恢复所有数据",
+   "addProfile": "添加配置",
+   "delayTest": "延迟测试",
++  "batchCheck": "批量检测",
++  "batchCheckHint": "不切换当前连接，逐个检测组内每个节点的出口 IP、纯净度、延迟和下载速度。测速会消耗套餐流量。",
++  "batchCheckSpeedSize": "每节点下载量",
++  "batchCheckWithSpeed": "下载测速",
++  "batchCheckSortScore": "纯净度",
++  "batchCheckProgress": "已检测 {done}/{total}",
++  "batchCheckNoNodes": "这个组里没有可检测的节点",
++  "batchCheckSkipped": "已跳过 {count} 个信息/分组条目",
++  "batchCheckPurity": "纯净度",
++  "batchCheckCoreStopped": "先启动核心，再运行批量检测",
+   "testingDelay": "正在测试延迟",
+   "proxyGroupEmpty": "策略组为空",
+   "confirmExitWindow": "确定要退出当前窗口吗？",
+diff --git a/lib/core/api/core_api.dart b/lib/core/api/core_api.dart
+index 3d770b0..7e51ad1 100644
+--- a/lib/core/api/core_api.dart
++++ b/lib/core/api/core_api.dart
+@@ -377,6 +377,16 @@ abstract interface class CoreApi {
+     Duration? guard,
+   });
+ 
++  /// Downloads up to [maxBytes] of [url] through [proxy], counting bytes.
++  Future<SpeedResult> probeSpeed(
++    String proxy,
++    String url, {
++    required int maxBytes,
++    required int timeout,
++    Duration? guard,
++    Future<void>? abort,
++  });
++
+   Future<JsonMap?> mitmCertificate();
+ 
+   Future<JsonMap> generateMitmCertificate();
+diff --git a/lib/core/api/dto.dart b/lib/core/api/dto.dart
+index 7cff8d5..2599d1c 100644
+--- a/lib/core/api/dto.dart
++++ b/lib/core/api/dto.dart
+@@ -853,6 +853,49 @@ class ServiceItem {
+   );
+ }
+ 
++@immutable
++class SpeedResult {
++  final int status;
++  final int bytes;
++  final int ttfbMs;
++  final int transferMs;
++  final List<String> chains;
++  final String? error;
++  final String message;
++  final RouteStampDto stamp;
++
++  const SpeedResult({
++    required this.status,
++    required this.bytes,
++    required this.ttfbMs,
++    required this.transferMs,
++    required this.chains,
++    this.error,
++    this.message = '',
++    required this.stamp,
++  });
++
++  factory SpeedResult.fromJson(JsonMap json) => SpeedResult(
++    status: json['status'] as int,
++    bytes: json['bytes'] as int,
++    ttfbMs: json['ttfbMs'] as int,
++    transferMs: json['transferMs'] as int,
++    chains: _strings(json['chains']),
++    error: json['error'] as String?,
++    message: json['message'] as String? ?? '',
++    stamp: RouteStampDto.fromJson(json),
++  );
++
++  /// Megabits per second over the body transfer; null when too little
++  /// arrived to time.
++  double? get mbps {
++    if (bytes < 256 * 1024 || transferMs <= 0) {
++      return null;
++    }
++    return bytes * 8 / transferMs / 1000;
++  }
++}
++
+ @immutable
+ class TrafficSample {
+   final int up;
+diff --git a/lib/core/api/rpc_core_api.dart b/lib/core/api/rpc_core_api.dart
+index ce185cb..b6f2c0a 100644
+--- a/lib/core/api/rpc_core_api.dart
++++ b/lib/core/api/rpc_core_api.dart
+@@ -511,6 +511,27 @@ final class RpcCoreApi implements CoreApi {
+     timeout: guard,
+   );
+ 
++  @override
++  Future<SpeedResult> probeSpeed(
++    String proxy,
++    String url, {
++    required int maxBytes,
++    required int timeout,
++    Duration? guard,
++    Future<void>? abort,
++  }) => _call(
++    'probe.speed',
++    (r) => SpeedResult.fromJson(_object(r)),
++    params: {
++      'proxy': proxy,
++      'url': url,
++      'maxBytes': maxBytes,
++      'timeout': timeout,
++    },
++    timeout: guard,
++    abort: abort,
++  );
++
+   @override
+   Future<JsonMap?> mitmCertificate() => _call(
+     'mitm.certificate',
+diff --git a/lib/core/service_probe.dart b/lib/core/service_probe.dart
+index 098adaa..f96397b 100644
+--- a/lib/core/service_probe.dart
++++ b/lib/core/service_probe.dart
+@@ -4,6 +4,7 @@ import 'package:fl_clash/common/constant.dart';
+ import 'package:fl_clash/models/models.dart';
+ import 'package:flutter/foundation.dart';
+ 
++import 'api/dto.dart' show SpeedResult;
+ import 'api/model_api.dart';
+ import 'controller.dart';
+ 
+@@ -212,3 +213,26 @@ IpInfo? parseOutboundIp(OutboundIpResult result) {
+     return null;
+   }
+ }
++
++/// Cloudflare's speed endpoint serves exactly the bytes asked for.
++String speedTestUrl(int maxBytes) =>
++    'https://speed.cloudflare.com/__down?bytes=$maxBytes';
++
++/// Downloads up to [maxBytes] through [proxyName] without switching the
++/// current selection; the result's `mbps` is the measured rate.
++Future<SpeedResult> measureDownloadSpeed(
++  CoreController core,
++  String proxyName, {
++  required int maxBytes,
++  Duration timeout = const Duration(seconds: 30),
++  Future<void>? abort,
++}) {
++  return core.api.probeSpeed(
++    proxyName,
++    speedTestUrl(maxBytes),
++    maxBytes: maxBytes,
++    timeout: timeout.inMilliseconds,
++    guard: timeout + const Duration(seconds: 5),
++    abort: abort,
++  );
++}
+diff --git a/lib/l10n/l10n.dart b/lib/l10n/l10n.dart
+index 100000c..3bb525c 100644
+--- a/lib/l10n/l10n.dart
++++ b/lib/l10n/l10n.dart
+@@ -4605,6 +4605,66 @@ abstract class AppLocalizations {
+   /// **'Delay test'**
+   String get delayTest;
+ 
++  /// No description provided for @batchCheck.
++  ///
++  /// In en, this message translates to:
++  /// **'Batch check'**
++  String get batchCheck;
++
++  /// No description provided for @batchCheckHint.
++  ///
++  /// In en, this message translates to:
++  /// **'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.'**
++  String get batchCheckHint;
++
++  /// No description provided for @batchCheckSpeedSize.
++  ///
++  /// In en, this message translates to:
++  /// **'Download per node'**
++  String get batchCheckSpeedSize;
++
++  /// No description provided for @batchCheckWithSpeed.
++  ///
++  /// In en, this message translates to:
++  /// **'Download speed'**
++  String get batchCheckWithSpeed;
++
++  /// No description provided for @batchCheckSortScore.
++  ///
++  /// In en, this message translates to:
++  /// **'Purity'**
++  String get batchCheckSortScore;
++
++  /// No description provided for @batchCheckProgress.
++  ///
++  /// In en, this message translates to:
++  /// **'Checked {done} of {total}'**
++  String batchCheckProgress(Object done, Object total);
++
++  /// No description provided for @batchCheckNoNodes.
++  ///
++  /// In en, this message translates to:
++  /// **'No checkable nodes in this group'**
++  String get batchCheckNoNodes;
++
++  /// No description provided for @batchCheckSkipped.
++  ///
++  /// In en, this message translates to:
++  /// **'{count} info or group entries skipped'**
++  String batchCheckSkipped(Object count);
++
++  /// No description provided for @batchCheckPurity.
++  ///
++  /// In en, this message translates to:
++  /// **'Purity'**
++  String get batchCheckPurity;
++
++  /// No description provided for @batchCheckCoreStopped.
++  ///
++  /// In en, this message translates to:
++  /// **'Start the core first, then run the batch check'**
++  String get batchCheckCoreStopped;
++
+   /// No description provided for @testingDelay.
+   ///
+   /// In en, this message translates to:
+diff --git a/lib/l10n/l10n_en.dart b/lib/l10n/l10n_en.dart
+index 92a62f1..38e927e 100644
+--- a/lib/l10n/l10n_en.dart
++++ b/lib/l10n/l10n_en.dart
+@@ -2500,6 +2500,42 @@ class AppLocalizationsEn extends AppLocalizations {
+   @override
+   String get delayTest => 'Delay test';
+ 
++  @override
++  String get batchCheck => 'Batch check';
++
++  @override
++  String get batchCheckHint =>
++      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++
++  @override
++  String get batchCheckSpeedSize => 'Download per node';
++
++  @override
++  String get batchCheckWithSpeed => 'Download speed';
++
++  @override
++  String get batchCheckSortScore => 'Purity';
++
++  @override
++  String batchCheckProgress(Object done, Object total) {
++    return 'Checked $done of $total';
++  }
++
++  @override
++  String get batchCheckNoNodes => 'No checkable nodes in this group';
++
++  @override
++  String batchCheckSkipped(Object count) {
++    return '$count info or group entries skipped';
++  }
++
++  @override
++  String get batchCheckPurity => 'Purity';
++
++  @override
++  String get batchCheckCoreStopped =>
++      'Start the core first, then run the batch check';
++
+   @override
+   String get testingDelay => 'Testing latency';
+ 
+diff --git a/lib/l10n/l10n_es.dart b/lib/l10n/l10n_es.dart
+index e35641b..3b21363 100644
+--- a/lib/l10n/l10n_es.dart
++++ b/lib/l10n/l10n_es.dart
+@@ -2525,6 +2525,42 @@ class AppLocalizationsEs extends AppLocalizations {
+   @override
+   String get delayTest => 'Prueba de latencia';
+ 
++  @override
++  String get batchCheck => 'Batch check';
++
++  @override
++  String get batchCheckHint =>
++      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++
++  @override
++  String get batchCheckSpeedSize => 'Download per node';
++
++  @override
++  String get batchCheckWithSpeed => 'Download speed';
++
++  @override
++  String get batchCheckSortScore => 'Purity';
++
++  @override
++  String batchCheckProgress(Object done, Object total) {
++    return 'Checked $done of $total';
++  }
++
++  @override
++  String get batchCheckNoNodes => 'No checkable nodes in this group';
++
++  @override
++  String batchCheckSkipped(Object count) {
++    return '$count info or group entries skipped';
++  }
++
++  @override
++  String get batchCheckPurity => 'Purity';
++
++  @override
++  String get batchCheckCoreStopped =>
++      'Start the core first, then run the batch check';
++
+   @override
+   String get testingDelay => 'Comprobando la latencia';
+ 
+diff --git a/lib/l10n/l10n_fr.dart b/lib/l10n/l10n_fr.dart
+index be0da47..28f3cfa 100644
+--- a/lib/l10n/l10n_fr.dart
++++ b/lib/l10n/l10n_fr.dart
+@@ -2525,6 +2525,42 @@ class AppLocalizationsFr extends AppLocalizations {
+   @override
+   String get delayTest => 'Test de délai';
+ 
++  @override
++  String get batchCheck => 'Batch check';
++
++  @override
++  String get batchCheckHint =>
++      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++
++  @override
++  String get batchCheckSpeedSize => 'Download per node';
++
++  @override
++  String get batchCheckWithSpeed => 'Download speed';
++
++  @override
++  String get batchCheckSortScore => 'Purity';
++
++  @override
++  String batchCheckProgress(Object done, Object total) {
++    return 'Checked $done of $total';
++  }
++
++  @override
++  String get batchCheckNoNodes => 'No checkable nodes in this group';
++
++  @override
++  String batchCheckSkipped(Object count) {
++    return '$count info or group entries skipped';
++  }
++
++  @override
++  String get batchCheckPurity => 'Purity';
++
++  @override
++  String get batchCheckCoreStopped =>
++      'Start the core first, then run the batch check';
++
+   @override
+   String get testingDelay => 'Test de latence en cours';
+ 
+diff --git a/lib/l10n/l10n_ja.dart b/lib/l10n/l10n_ja.dart
+index 6b56b5d..854ccd2 100644
+--- a/lib/l10n/l10n_ja.dart
++++ b/lib/l10n/l10n_ja.dart
+@@ -2394,6 +2394,42 @@ class AppLocalizationsJa extends AppLocalizations {
+   @override
+   String get delayTest => '遅延テスト';
+ 
++  @override
++  String get batchCheck => 'Batch check';
++
++  @override
++  String get batchCheckHint =>
++      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++
++  @override
++  String get batchCheckSpeedSize => 'Download per node';
++
++  @override
++  String get batchCheckWithSpeed => 'Download speed';
++
++  @override
++  String get batchCheckSortScore => 'Purity';
++
++  @override
++  String batchCheckProgress(Object done, Object total) {
++    return 'Checked $done of $total';
++  }
++
++  @override
++  String get batchCheckNoNodes => 'No checkable nodes in this group';
++
++  @override
++  String batchCheckSkipped(Object count) {
++    return '$count info or group entries skipped';
++  }
++
++  @override
++  String get batchCheckPurity => 'Purity';
++
++  @override
++  String get batchCheckCoreStopped =>
++      'Start the core first, then run the batch check';
++
+   @override
+   String get testingDelay => '遅延をテスト中';
+ 
+diff --git a/lib/l10n/l10n_ko.dart b/lib/l10n/l10n_ko.dart
+index 311bde3..a83c8c9 100644
+--- a/lib/l10n/l10n_ko.dart
++++ b/lib/l10n/l10n_ko.dart
+@@ -2449,6 +2449,42 @@ class AppLocalizationsKo extends AppLocalizations {
+   @override
+   String get delayTest => '지연 테스트';
+ 
++  @override
++  String get batchCheck => 'Batch check';
++
++  @override
++  String get batchCheckHint =>
++      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++
++  @override
++  String get batchCheckSpeedSize => 'Download per node';
++
++  @override
++  String get batchCheckWithSpeed => 'Download speed';
++
++  @override
++  String get batchCheckSortScore => 'Purity';
++
++  @override
++  String batchCheckProgress(Object done, Object total) {
++    return 'Checked $done of $total';
++  }
++
++  @override
++  String get batchCheckNoNodes => 'No checkable nodes in this group';
++
++  @override
++  String batchCheckSkipped(Object count) {
++    return '$count info or group entries skipped';
++  }
++
++  @override
++  String get batchCheckPurity => 'Purity';
++
++  @override
++  String get batchCheckCoreStopped =>
++      'Start the core first, then run the batch check';
++
+   @override
+   String get testingDelay => '지연 시간 테스트 중';
+ 
+diff --git a/lib/l10n/l10n_ru.dart b/lib/l10n/l10n_ru.dart
+index b65d567..49103bc 100644
+--- a/lib/l10n/l10n_ru.dart
++++ b/lib/l10n/l10n_ru.dart
+@@ -2501,6 +2501,42 @@ class AppLocalizationsRu extends AppLocalizations {
+   @override
+   String get delayTest => 'Тест задержки';
+ 
++  @override
++  String get batchCheck => 'Batch check';
++
++  @override
++  String get batchCheckHint =>
++      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++
++  @override
++  String get batchCheckSpeedSize => 'Download per node';
++
++  @override
++  String get batchCheckWithSpeed => 'Download speed';
++
++  @override
++  String get batchCheckSortScore => 'Purity';
++
++  @override
++  String batchCheckProgress(Object done, Object total) {
++    return 'Checked $done of $total';
++  }
++
++  @override
++  String get batchCheckNoNodes => 'No checkable nodes in this group';
++
++  @override
++  String batchCheckSkipped(Object count) {
++    return '$count info or group entries skipped';
++  }
++
++  @override
++  String get batchCheckPurity => 'Purity';
++
++  @override
++  String get batchCheckCoreStopped =>
++      'Start the core first, then run the batch check';
++
+   @override
+   String get testingDelay => 'Проверка задержки';
+ 
+diff --git a/lib/l10n/l10n_zh.dart b/lib/l10n/l10n_zh.dart
+index d050e32..c858d49 100644
+--- a/lib/l10n/l10n_zh.dart
++++ b/lib/l10n/l10n_zh.dart
+@@ -2381,6 +2381,41 @@ class AppLocalizationsZh extends AppLocalizations {
+   @override
+   String get delayTest => '延迟测试';
+ 
++  @override
++  String get batchCheck => '批量检测';
++
++  @override
++  String get batchCheckHint =>
++      '不切换当前连接，逐个检测组内每个节点的出口 IP、纯净度、延迟和下载速度。测速会消耗套餐流量。';
++
++  @override
++  String get batchCheckSpeedSize => '每节点下载量';
++
++  @override
++  String get batchCheckWithSpeed => '下载测速';
++
++  @override
++  String get batchCheckSortScore => '纯净度';
++
++  @override
++  String batchCheckProgress(Object done, Object total) {
++    return '已检测 $done/$total';
++  }
++
++  @override
++  String get batchCheckNoNodes => '这个组里没有可检测的节点';
++
++  @override
++  String batchCheckSkipped(Object count) {
++    return '已跳过 $count 个信息/分组条目';
++  }
++
++  @override
++  String get batchCheckPurity => '纯净度';
++
++  @override
++  String get batchCheckCoreStopped => '先启动核心，再运行批量检测';
++
+   @override
+   String get testingDelay => '正在测试延迟';
+ 
+diff --git a/lib/views/batch_check.dart b/lib/views/batch_check.dart
+new file mode 100644
+index 0000000..c647a4a
+--- /dev/null
++++ b/lib/views/batch_check.dart
+@@ -0,0 +1,419 @@
++import 'dart:async';
++import 'dart:math' as math;
++
++import 'package:fl_clash/common/common.dart';
++import 'package:fl_clash/core/core.dart' show SpeedResult;
++import 'package:fl_clash/core/service_probe.dart';
++import 'package:fl_clash/features/ip_quality/ip_quality_sheet.dart';
++import 'package:fl_clash/features/ip_quality/labels.dart';
++import 'package:fl_clash/models/models.dart';
++import 'package:fl_clash/providers/ip_quality.dart';
++import 'package:fl_clash/providers/providers.dart';
++import 'package:fl_clash/ui/icons/icons.dart';
++import 'package:fl_clash/widgets/widgets.dart';
++import 'package:flutter/widgets.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++enum BatchSort { score, speed, delay }
++
++/// One node's batch-check outcome, filled in as its probes land.
++class NodeCheck {
++  NodeCheck(this.proxy);
++
++  final Proxy proxy;
++  bool running = false;
++  bool done = false;
++  int? delayMs;
++  IpInfo? ipInfo;
++  IpQuality? quality;
++  bool qualityFailed = false;
++  SpeedResult? speed;
++  bool speedRunning = false;
++
++  int? get score => quality?.score;
++
++  double? get mbps => speed?.mbps;
++}
++
++final _infoEntry = RegExp(
++  r'剩余|到期|过期|官网|订阅|更新订阅|重置|expire|traffic|reset|'
++  r'\.(com|net|org|io|xyz|top|site|online)$',
++  caseSensitive: false,
++);
++
++const _builtIns = {
++  'DIRECT',
++  'REJECT',
++  'REJECT-DROP',
++  'PASS',
++  'COMPATIBLE',
++  'GLOBAL',
++};
++
++/// Group members worth checking: real nodes, not subgroups, built-ins or
++/// the info entries subscriptions inject (traffic, expiry, website).
++bool isCheckableMember(Proxy proxy, Set<String> groupNames) {
++  if (groupNames.contains(proxy.name) || _builtIns.contains(proxy.name)) {
++    return false;
++  }
++  if (proxy.now?.isNotEmpty ?? false) {
++    return false;
++  }
++  return !_infoEntry.hasMatch(proxy.name.trim());
++}
++
++int compareNodeChecks(NodeCheck a, NodeCheck b, BatchSort sort) {
++  final order = switch (sort) {
++    BatchSort.score => _desc(a.score, b.score),
++    BatchSort.speed => _desc(a.mbps, b.mbps),
++    BatchSort.delay => _asc(a.delayMs, b.delayMs),
++  };
++  return order != 0 ? order : a.proxy.name.compareTo(b.proxy.name);
++}
++
++int _desc(num? a, num? b) => switch ((a, b)) {
++  (null, null) => 0,
++  (null, _) => 1,
++  (_, null) => -1,
++  (final x?, final y?) => y.compareTo(x),
++};
++
++int _asc(num? a, num? b) => switch ((a, b)) {
++  (null, null) => 0,
++  (null, _) => 1,
++  (_, null) => -1,
++  (final x?, final y?) => x.compareTo(y),
++};
++
++String formatMbps(double mbps) =>
++    mbps >= 100 ? '${mbps.round()} Mbps' : '${mbps.toStringAsFixed(1)} Mbps';
++
++class BatchCheckView extends ConsumerStatefulWidget {
++  const BatchCheckView({super.key});
++
++  @override
++  ConsumerState<BatchCheckView> createState() => _BatchCheckViewState();
++}
++
++class _BatchCheckViewState extends ConsumerState<BatchCheckView> {
++  String? _groupName;
++  BatchSort _sort = BatchSort.score;
++  bool _withSpeed = true;
++  int _sizeMb = 10;
++  bool _running = false;
++  bool _attempted = false;
++  int _runId = 0;
++  Completer<void>? _abort;
++  int _skipped = 0;
++  List<NodeCheck> _results = const [];
++
++  bool _alive(int runId) => mounted && runId == _runId;
++
++  void _refresh(int runId) {
++    if (_alive(runId)) {
++      setState(() {});
++    }
++  }
++
++  Future<void> _start(Group group) async {
++    final runId = ++_runId;
++    final groups = ref.read(groupsProvider);
++    final groupNames = {for (final item in groups) item.name};
++    final members = [
++      for (final proxy in group.all)
++        if (isCheckableMember(proxy, groupNames)) proxy,
++    ];
++    final results = [for (final proxy in members) NodeCheck(proxy)];
++    _abort = Completer<void>();
++    setState(() {
++      _running = true;
++      _attempted = true;
++      _results = results;
++      _skipped = group.all.length - members.length;
++    });
++    try {
++      await _checkAll(runId, group, results);
++      if (_withSpeed && _alive(runId)) {
++        await _speedAll(runId, results);
++      }
++    } finally {
++      if (_alive(runId)) {
++        setState(() => _running = false);
++      }
++    }
++  }
++
++  void _stop() {
++    _runId++;
++    if (!(_abort?.isCompleted ?? true)) {
++      _abort?.complete();
++    }
++    setState(() => _running = false);
++  }
++
++  Future<void> _checkAll(
++    int runId,
++    Group group,
++    List<NodeCheck> results,
++  ) async {
++    var next = 0;
++    Future<void> worker() async {
++      while (_alive(runId) && next < results.length) {
++        final check = results[next++];
++        await _checkOne(runId, group, check);
++      }
++    }
++
++    await Future.wait([
++      for (var i = 0; i < math.min(4, results.length); i++) worker(),
++    ]);
++  }
++
++  Future<void> _checkOne(int runId, Group group, NodeCheck check) async {
++    final core = ref.read(coreHandlerProvider);
++    final name = check.proxy.name;
++    check.running = true;
++    _refresh(runId);
++    final delayTimeout = ref.read(appSettingProvider).delayTestTimeout;
++    await Future.wait([
++      () async {
++        try {
++          final result = await core.api.testDelay(
++            name,
++            url: group.testUrl,
++            timeout: delayTimeout,
++          );
++          check.delayMs = result.value > 0 ? result.value : null;
++        } on Object {
++          check.delayMs = null;
++        }
++      }(),
++      () async {
++        try {
++          final result = await lookupOutboundIp(core, name);
++          check.ipInfo = parseOutboundIp(result);
++        } on Object {
++          check.ipInfo = null;
++        }
++      }(),
++    ]);
++    final ip = check.ipInfo?.ip;
++    if (ip != null && _alive(runId)) {
++      try {
++        check.quality = await ref.read(ipQualityProvider(ip).future);
++      } on Object {
++        check.qualityFailed = true;
++      }
++    }
++    check
++      ..running = false
++      ..done = true;
++    _refresh(runId);
++  }
++
++  Future<void> _speedAll(int runId, List<NodeCheck> results) async {
++    final core = ref.read(coreHandlerProvider);
++    for (final check in results) {
++      if (!_alive(runId)) {
++        return;
++      }
++      if (check.ipInfo == null && check.delayMs == null) {
++        continue;
++      }
++      check.speedRunning = true;
++      _refresh(runId);
++      try {
++        check.speed = await measureDownloadSpeed(
++          core,
++          check.proxy.name,
++          maxBytes: _sizeMb * 1024 * 1024,
++          abort: _abort?.future,
++        );
++      } on Object {
++        check.speed = null;
++      }
++      check.speedRunning = false;
++      _refresh(runId);
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final appLocalizations = context.appLocalizations;
++    final groups = ref.watch(groupsProvider);
++    final isStart = ref.watch(isStartProvider);
++    final group =
++        groups.where((item) => item.name == _groupName).firstOrNull ??
++        groups.where((item) => item.all.isNotEmpty).firstOrNull;
++    final sorted = [..._results]
++      ..sort((a, b) => compareNodeChecks(a, b, _sort));
++    final done = _results.where((check) => check.done).length;
++    return BaseScaffold(
++      title: appLocalizations.batchCheck,
++      body: ListView(
++        padding: EdgeInsets.only(
++          top: context.appBarInset,
++          bottom: 32 + context.bottomInset,
++        ),
++        children: [
++          Padding(
++            padding: const EdgeInsets.symmetric(horizontal: 20),
++            child: Text(
++              isStart
++                  ? appLocalizations.batchCheckHint
++                  : appLocalizations.batchCheckCoreStopped,
++              style: context.listCaptionStyle,
++            ),
++          ),
++          const SizedBox(height: 16),
++          generateSection(
++            items: [
++              if (group != null)
++                ListItem<String>.options(
++                  leading: const GlyphIcon(AppGlyphs.proxies),
++                  title: Text(appLocalizations.proxyGroup),
++                  options: [for (final item in groups) item.name],
++                  value: group.name,
++                  textBuilder: (name) => name,
++                  onChanged: _running
++                      ? (_) {}
++                      : (name) => setState(() {
++                          _groupName = name;
++                          _results = const [];
++                          _attempted = false;
++                        }),
++                ),
++              ListItem.toggle(
++                leading: const GlyphIcon(AppGlyphs.speed),
++                title: Text(appLocalizations.batchCheckWithSpeed),
++                value: _withSpeed,
++                onChanged: _running
++                    ? null
++                    : (value) => setState(() => _withSpeed = value),
++              ),
++              if (_withSpeed)
++                ListItem<int>.options(
++                  leading: const GlyphIcon(AppGlyphs.cloudDownload),
++                  title: Text(appLocalizations.batchCheckSpeedSize),
++                  options: const [5, 10, 25],
++                  value: _sizeMb,
++                  textBuilder: (mb) => '$mb MB',
++                  onChanged: _running
++                      ? (_) {}
++                      : (mb) => setState(() => _sizeMb = mb),
++                ),
++              ListItem<BatchSort>.options(
++                leading: const GlyphIcon(AppGlyphs.sort),
++                title: Text(appLocalizations.sort),
++                options: BatchSort.values,
++                value: _sort,
++                textBuilder: (sort) => switch (sort) {
++                  BatchSort.score => appLocalizations.batchCheckSortScore,
++                  BatchSort.speed => appLocalizations.speed,
++                  BatchSort.delay => appLocalizations.delay,
++                },
++                onChanged: (sort) => setState(() => _sort = sort),
++              ),
++            ],
++          ),
++          const SizedBox(height: 16),
++          Padding(
++            padding: const EdgeInsets.symmetric(horizontal: 20),
++            child: Row(
++              children: [
++                Expanded(
++                  child: ElasticButton(
++                    child: _running
++                        ? OutlinedButton(
++                            onPressed: _stop,
++                            child: Text(appLocalizations.stop),
++                          )
++                        : FilledButton(
++                            onPressed: isStart && group != null
++                                ? () => unawaited(_start(group))
++                                : null,
++                            child: Text(appLocalizations.start),
++                          ),
++                  ),
++                ),
++                if (_results.isNotEmpty) ...[
++                  const SizedBox(width: 12),
++                  Text(
++                    appLocalizations.batchCheckProgress(done, _results.length),
++                    style: context.listCaptionStyle,
++                  ),
++                ],
++              ],
++            ),
++          ),
++          if (_attempted && _results.isEmpty && !_running) ...[
++            const SizedBox(height: 16),
++            Padding(
++              padding: const EdgeInsets.symmetric(horizontal: 20),
++              child: Text(
++                appLocalizations.batchCheckNoNodes,
++                style: context.listCaptionStyle,
++              ),
++            ),
++          ],
++          if (_results.isNotEmpty) ...[
++            const SizedBox(height: 16),
++            generateSection(
++              footer: _skipped > 0
++                  ? appLocalizations.batchCheckSkipped(_skipped)
++                  : null,
++              items: [for (final check in sorted) _NodeCheckItem(check: check)],
++            ),
++          ],
++        ],
++      ),
++    );
++  }
++}
++
++class _NodeCheckItem extends StatelessWidget {
++  const _NodeCheckItem({required this.check});
++
++  final NodeCheck check;
++
++  @override
++  Widget build(BuildContext context) {
++    final appLocalizations = context.appLocalizations;
++    final ipInfo = check.ipInfo;
++    final quality = check.quality;
++    final subtitle = [
++      if (check.running)
++        '…'
++      else if (ipInfo != null)
++        '${ipInfo.ip} · ${ipInfo.countryCode}'
++      else if (check.done)
++        appLocalizations.serviceFailed,
++      ?quality?.type.label(context),
++      if (quality?.organization case final organization?) organization,
++      if (check.qualityFailed) appLocalizations.serviceFailed,
++    ].join(' · ');
++    final trailing = [
++      if (check.score case final score?)
++        '${appLocalizations.batchCheckPurity} $score',
++      if (check.delayMs case final delay?) '$delay ms',
++      if (check.speedRunning)
++        '…'
++      else if (check.mbps case final mbps?)
++        formatMbps(mbps),
++    ].join('\n');
++    return ListItem(
++      title: Text(check.proxy.name),
++      subtitle: subtitle.isEmpty ? null : Text(subtitle),
++      trailing: trailing.isEmpty
++          ? null
++          : Text(
++              trailing,
++              textAlign: TextAlign.end,
++              style: context.listCaptionStyle,
++            ),
++      onTap: ipInfo == null
++          ? null
++          : () => unawaited(showIpQualitySheet(context, ip: ipInfo.ip)),
++    );
++  }
++}
+diff --git a/lib/views/proxies/proxies.dart b/lib/views/proxies/proxies.dart
+index 74c2c0f..9ac5fa3 100644
+--- a/lib/views/proxies/proxies.dart
++++ b/lib/views/proxies/proxies.dart
+@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
+ import 'package:fl_clash/models/models.dart';
+ import 'package:fl_clash/providers/providers.dart';
+ import 'package:fl_clash/ui/icons/icons.dart';
++import 'package:fl_clash/views/batch_check.dart';
+ import 'package:fl_clash/views/proxies/list.dart';
+ import 'package:fl_clash/widgets/widgets.dart';
+ import 'package:flutter/widgets.dart';
+@@ -100,6 +101,16 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
+           onSelected: (iconStyle) =>
+               _updateStyle((state) => state.copyWith(iconStyle: iconStyle)),
+         ),
++      PopupMenuItem(
++        glyph: AppGlyphs.speed,
++        label: appLocalizations.batchCheck,
++        section: const PopupMenuSection(),
++        onPressed: () {
++          Navigator.of(
++            context,
++          ).push(PagedSheetRoute<void>(builder: (_) => const BatchCheckView()));
++        },
++      ),
+       PopupMenuItem(
+         glyph: AppGlyphs.eyeOff,
+         label: appLocalizations.hideTimeoutProxies,
+diff --git a/lib/views/tools.dart b/lib/views/tools.dart
+index 144bfda..594aa35 100644
+--- a/lib/views/tools.dart
++++ b/lib/views/tools.dart
+@@ -7,6 +7,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
+ import 'package:fl_clash/views/about.dart';
+ import 'package:fl_clash/views/access.dart';
+ import 'package:fl_clash/views/backup_and_restore.dart';
++import 'package:fl_clash/views/batch_check.dart';
+ import 'package:fl_clash/views/config/general.dart';
+ import 'package:fl_clash/views/hotkey.dart';
+ import 'package:fl_clash/widgets/widgets.dart';
+@@ -67,6 +68,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
+     return generateSection(
+       title: context.appLocalizations.coreGroup,
+       items: [
++        const _BatchCheckItem(),
+         const _NetworkItem(),
+         const _DnsItem(),
+         if (system.isAndroid) const _AccessItem(),
+@@ -218,6 +220,19 @@ class _GeneralItem extends StatelessWidget {
+   }
+ }
+ 
++class _BatchCheckItem extends StatelessWidget {
++  const _BatchCheckItem();
++
++  @override
++  Widget build(BuildContext context) {
++    return ListItem.open(
++      leading: const GlyphIcon(AppGlyphs.speed),
++      title: Text(context.appLocalizations.batchCheck),
++      widget: const BatchCheckView(),
++    );
++  }
++}
++
+ class _NetworkItem extends StatelessWidget {
+   const _NetworkItem();
+ 
+diff --git a/lib/views/views.dart b/lib/views/views.dart
+index 3604b67..5568aac 100644
+--- a/lib/views/views.dart
++++ b/lib/views/views.dart
+@@ -1,6 +1,7 @@
+ export 'about.dart';
+ export 'access.dart';
+ export 'backup_and_restore.dart';
++export 'batch_check.dart';
+ export 'connection/requests.dart';
+ export 'dashboard/dashboard.dart';
+ export 'developer.dart';
+diff --git a/test/core/api/contract_test.dart b/test/core/api/contract_test.dart
+index 5b61107..c1b7b25 100644
+--- a/test/core/api/contract_test.dart
++++ b/test/core/api/contract_test.dart
+@@ -197,6 +197,13 @@ final Map<String, _Call> _calls = {
+     timeout: 3000,
+     guard: const Duration(seconds: 5),
+   ),
++  'probe.speed': (api) => api.probeSpeed(
++    'p',
++    'https://speed.example/down',
++    maxBytes: 1048576,
++    timeout: 30000,
++    guard: const Duration(seconds: 35),
++  ),
+   'mitm.certificate': (api) => api.mitmCertificate(),
+   'mitm.generateCertificate': (api) => api.generateMitmCertificate(),
+   'mitm.validate': (api) => api.validateMitm({'hostname': <String>[]}),
+diff --git a/test/views/batch_check_test.dart b/test/views/batch_check_test.dart
+new file mode 100644
+index 0000000..29df115
+--- /dev/null
++++ b/test/views/batch_check_test.dart
+@@ -0,0 +1,93 @@
++import 'package:fl_clash/core/core.dart' show RouteStampDto, SpeedResult;
++import 'package:fl_clash/enum/enum.dart';
++import 'package:fl_clash/models/models.dart';
++import 'package:fl_clash/views/batch_check.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++Proxy _proxy(String name, {String? now}) =>
++    Proxy(name: name, type: 'Shadowsocks', now: now);
++
++NodeCheck _check(String name, {int? delayMs, int? score, double? mbps}) {
++  final check = NodeCheck(_proxy(name))..delayMs = delayMs;
++  if (score != null) {
++    check.quality = IpQuality(
++      ip: '203.0.113.1',
++      type: IpType.hosting,
++      reports: [
++        IpSourceReport(
++          source: IpQualitySource.ipQuery,
++          vpn: score < 100,
++          proxy: false,
++          tor: false,
++        ),
++      ],
++    );
++  }
++  if (mbps != null) {
++    check.speed = SpeedResult(
++      status: 200,
++      bytes: (mbps * 1000 * 1000 / 8).round(),
++      ttfbMs: 100,
++      transferMs: 1000,
++      chains: [name],
++      stamp: const RouteStampDto(epoch: 1, version: 1),
++    );
++  }
++  return check;
++}
++
++void main() {
++  group('isCheckableMember', () {
++    final groups = {'唯六云', '自动选择', '故障转移'};
++
++    test('keeps real nodes', () {
++      expect(isCheckableMember(_proxy('日本01 电信移动 SS'), groups), isTrue);
++      expect(isCheckableMember(_proxy('香港01 广电移动 HY2'), groups), isTrue);
++    });
++
++    test('skips subgroups, built-ins and info entries', () {
++      expect(isCheckableMember(_proxy('自动选择'), groups), isFalse);
++      expect(isCheckableMember(_proxy('故障转移'), groups), isFalse);
++      expect(isCheckableMember(_proxy('DIRECT'), groups), isFalse);
++      expect(isCheckableMember(_proxy('剩余流量：100 GB'), groups), isFalse);
++      expect(isCheckableMember(_proxy('套餐到期：2027-01-27'), groups), isFalse);
++      expect(isCheckableMember(_proxy('唯六云.com'), groups), isFalse);
++      expect(
++        isCheckableMember(_proxy('子组', now: '日本01 电信移动 SS'), groups),
++        isFalse,
++      );
++    });
++  });
++
++  group('compareNodeChecks', () {
++    test('sorts by score descending with unchecked last', () {
++      final checks = [
++        _check('a'),
++        _check('b', score: 55),
++        _check('c', score: 100),
++      ]..sort((x, y) => compareNodeChecks(x, y, BatchSort.score));
++      expect(checks.map((check) => check.proxy.name), ['c', 'b', 'a']);
++    });
++
++    test('sorts by speed descending and delay ascending', () {
++      final bySpeed = [
++        _check('a', mbps: 10),
++        _check('b'),
++        _check('c', mbps: 80),
++      ]..sort((x, y) => compareNodeChecks(x, y, BatchSort.speed));
++      expect(bySpeed.map((check) => check.proxy.name), ['c', 'a', 'b']);
++
++      final byDelay = [
++        _check('a', delayMs: 300),
++        _check('b'),
++        _check('c', delayMs: 90),
++      ]..sort((x, y) => compareNodeChecks(x, y, BatchSort.delay));
++      expect(byDelay.map((check) => check.proxy.name), ['c', 'a', 'b']);
++    });
++  });
++
++  test('formatMbps keeps one decimal below 100', () {
++    expect(formatMbps(12.34), '12.3 Mbps');
++    expect(formatMbps(123.4), '123 Mbps');
++  });
++}

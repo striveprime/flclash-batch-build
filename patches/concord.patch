@@ -1,0 +1,576 @@
+diff --git a/crates/api/src/control/proxy.rs b/crates/api/src/control/proxy.rs
+index a1efca57..5e18848c 100644
+--- a/crates/api/src/control/proxy.rs
++++ b/crates/api/src/control/proxy.rs
+@@ -210,4 +210,15 @@ impl Control {
+             items: items.into_iter().map(convert::service_item).collect(),
+         })
+     }
++
++    pub(super) async fn probe_speed(&self, params: SpeedParams) -> Result<SpeedResult, ApiError> {
++        let timeout = params
++            .timeout
++            .map_or(0, |ms| i64::try_from(ms).unwrap_or(i64::MAX));
++        let result = self
++            .engine
++            .probe_speed(params.proxy, params.url, params.max_bytes, timeout)
++            .await;
++        Ok(convert::speed_result(result))
++    }
+ }
+diff --git a/crates/api/src/convert.rs b/crates/api/src/convert.rs
+index 42b43408..124fba9b 100644
+--- a/crates/api/src/convert.rs
++++ b/crates/api/src/convert.rs
+@@ -63,7 +63,7 @@ pub use self::capture::{
+ pub use self::mesh::{mesh_ping, mesh_status};
+ 
+ pub use self::module::{module_status, module_view};
+-pub use self::probe::{outbound_ip, service_item};
++pub use self::probe::{outbound_ip, service_item, speed_result};
+ pub use self::profile::{
+     compose_rejected, compose_report, profile_inspect, profile_preview, rejected_at,
+ };
+diff --git a/crates/api/src/convert/probe.rs b/crates/api/src/convert/probe.rs
+index 198e7c70..cdafa372 100644
+--- a/crates/api/src/convert/probe.rs
++++ b/crates/api/src/convert/probe.rs
+@@ -1,5 +1,5 @@
+-use concord_engine::{OutboundIpResult, ServiceItem as EngineService};
+-use concord_proto::types::{OutboundIp, ServiceItem};
++use concord_engine::{OutboundIpResult, ServiceItem as EngineService, SpeedResult as EngineSpeed};
++use concord_proto::types::{OutboundIp, ServiceItem, SpeedResult};
+ 
+ pub fn outbound_ip(result: OutboundIpResult) -> OutboundIp {
+     let OutboundIpResult {
+@@ -51,6 +51,31 @@ pub fn service_item(item: EngineService) -> ServiceItem {
+     }
+ }
+ 
++pub fn speed_result(result: EngineSpeed) -> SpeedResult {
++    let EngineSpeed {
++        status,
++        bytes,
++        ttfb_ms,
++        transfer_ms,
++        chains,
++        error,
++        message,
++        core_epoch,
++        route_version,
++    } = result;
++    SpeedResult {
++        status,
++        bytes,
++        ttfb_ms,
++        transfer_ms,
++        chains,
++        error: error.map(str::to_owned),
++        message,
++        epoch: core_epoch,
++        version: route_version,
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use serde_json::json;
+diff --git a/crates/engine/src/engine/views.rs b/crates/engine/src/engine/views.rs
+index 6ea2ed2f..c93aae2f 100644
+--- a/crates/engine/src/engine/views.rs
++++ b/crates/engine/src/engine/views.rs
+@@ -10,7 +10,7 @@ use super::{Applied, Engine};
+ use crate::apply;
+ use crate::faults::ServiceFault;
+ use crate::lan;
+-use crate::probe::{OutboundIpResult, ServiceItem};
++use crate::probe::{OutboundIpResult, ServiceItem, SpeedResult};
+ use crate::views::{
+     Capabilities, Features, GeneralView, MemoryDetail, MemoryStats, RuleView, TunView, WarningView,
+ };
+@@ -249,6 +249,16 @@ impl Engine {
+     ) -> Vec<ServiceItem> {
+         self.prober.services(&proxy, &names, timeout).await
+     }
++
++    pub async fn probe_speed(
++        &self,
++        proxy: String,
++        url: String,
++        max_bytes: u64,
++        timeout: i64,
++    ) -> SpeedResult {
++        self.prober.speed(&proxy, &url, max_bytes, timeout).await
++    }
+ }
+ 
+ fn users_of(general: &concord_config::general::General) -> Vec<String> {
+diff --git a/crates/engine/src/lib.rs b/crates/engine/src/lib.rs
+index ba3f3883..aad82f06 100644
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -54,7 +54,7 @@ pub use host::{
+     ResourceProfile, TcpBufferCeilings, TunOwner,
+ };
+ pub use oom::WatchdogConfig;
+-pub use probe::{OutboundIpResult, ServiceItem};
++pub use probe::{OutboundIpResult, ServiceItem, SpeedResult};
+ pub use route::{RouteCounters, RouteWatch};
+ pub use tun::TunStartError;
+ #[cfg(unix)]
+diff --git a/crates/engine/src/probe/fetch.rs b/crates/engine/src/probe/fetch.rs
+index 133e1479..0b9afb34 100644
+--- a/crates/engine/src/probe/fetch.rs
++++ b/crates/engine/src/probe/fetch.rs
+@@ -101,9 +101,9 @@ impl ProbeResult {
+     }
+ }
+ 
+-struct Fail {
+-    kind: ProbeError,
+-    message: String,
++pub(super) struct Fail {
++    pub(super) kind: ProbeError,
++    pub(super) message: String,
+ }
+ 
+ impl Fail {
+@@ -155,14 +155,14 @@ impl HopTarget {
+     }
+ }
+ 
+-struct Head {
+-    status: StatusCode,
+-    headers: HeaderMap,
+-    url: Url,
+-    body: Incoming,
+-    chains: Vec<String>,
+-    route: Option<String>,
+-    _sender: http1::SendRequest<Full<Bytes>>,
++pub(super) struct Head {
++    pub(super) status: StatusCode,
++    pub(super) headers: HeaderMap,
++    pub(super) url: Url,
++    pub(super) body: Incoming,
++    pub(super) chains: Vec<String>,
++    pub(super) route: Option<String>,
++    pub(super) _sender: http1::SendRequest<Full<Bytes>>,
+ }
+ 
+ impl Prober {
+@@ -239,7 +239,7 @@ impl Prober {
+         })
+     }
+ 
+-    async fn exchange(&self, ctx: &Ctx, req: &ProbeRequest) -> Result<Head, Fail> {
++    pub(super) async fn exchange(&self, ctx: &Ctx, req: &ProbeRequest) -> Result<Head, Fail> {
+         let mut hop = HopTarget::parse(&req.url)?;
+         let mut headers = req.headers.clone();
+         let mut method = req.method.clone();
+diff --git a/crates/engine/src/probe/mod.rs b/crates/engine/src/probe/mod.rs
+index ac6e1e07..3b97857d 100644
+--- a/crates/engine/src/probe/mod.rs
++++ b/crates/engine/src/probe/mod.rs
+@@ -4,6 +4,7 @@ mod outbound_ip;
+ mod region;
+ mod rules;
+ mod services;
++mod speed;
+ #[cfg(test)]
+ mod testing;
+ #[cfg(test)]
+@@ -23,6 +24,7 @@ use tokio_util::sync::CancellationToken;
+ 
+ pub use outbound_ip::OutboundIpResult;
+ pub use services::ServiceItem;
++pub use speed::SpeedResult;
+ 
+ const DEFAULT_PROBE_TIMEOUT: Duration = Duration::from_secs(10);
+ const PROBE_CONCURRENCY: usize = 10;
+diff --git a/crates/engine/src/probe/speed.rs b/crates/engine/src/probe/speed.rs
+new file mode 100644
+index 00000000..b15e070d
+--- /dev/null
++++ b/crates/engine/src/probe/speed.rs
+@@ -0,0 +1,131 @@
++use std::pin::pin;
++use std::time::Duration;
++
++use futures_util::StreamExt;
++use http_body_util::BodyDataStream;
++use tokio::time::Instant;
++
++use super::ctx::{Ctx, ProbeError};
++use super::fetch::{ProbeRequest, acquire};
++use super::{BROWSER_USER_AGENT, DEFAULT_PROBE_TIMEOUT, Prober, timeout_from_millis};
++
++#[derive(Debug, Default)]
++pub struct SpeedResult {
++    pub status: u16,
++    /// Body bytes counted, capped at the requested maximum.
++    pub bytes: u64,
++    /// Dial, TLS and response headers, in milliseconds.
++    pub ttfb_ms: i64,
++    /// First body byte to last, in milliseconds; the rate is bytes over this.
++    pub transfer_ms: i64,
++    pub chains: Vec<String>,
++    pub error: Option<&'static str>,
++    pub message: String,
++    pub core_epoch: u64,
++    pub route_version: u64,
++}
++
++fn millis(elapsed: Duration) -> i64 {
++    i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
++}
++
++impl Prober {
++    /// Downloads up to `max_bytes` of `url` through `proxy` (empty routes by
++    /// the rules), counting bytes without keeping them. A timeout mid-body
++    /// still reports the bytes that arrived, so a slow node keeps its rate.
++    pub async fn speed(
++        &self,
++        proxy: &str,
++        url: &str,
++        max_bytes: u64,
++        timeout_ms: i64,
++    ) -> SpeedResult {
++        let stamp = self.env.stamp();
++        let mut result = SpeedResult {
++            core_epoch: stamp.epoch,
++            route_version: stamp.version,
++            ..SpeedResult::default()
++        };
++        if !proxy.is_empty() && !self.env.knows(proxy) {
++            result.error = Some(ProbeError::Failed.as_str());
++            result.message = format!("proxy {proxy:?} is not part of the applied config");
++            return result;
++        }
++        let max_bytes = max_bytes.max(1);
++        let timeout = timeout_from_millis(timeout_ms, DEFAULT_PROBE_TIMEOUT);
++        let ctx = Ctx::new(timeout);
++        let Some(_slot) = acquire(&self.slots, &ctx).await else {
++            result.error = Some(ProbeError::Timeout.as_str());
++            result.message = "no probe slot before the deadline".to_string();
++            return result;
++        };
++
++        let mut req = ProbeRequest::get(url);
++        req.proxy = proxy.to_string();
++        req.timeout = timeout;
++        req.headers = vec![("User-Agent".to_string(), BROWSER_USER_AGENT.to_string())];
++
++        let start = Instant::now();
++        let head = tokio::select! {
++            stop = ctx.done() => {
++                result.error = Some(stop.kind().as_str());
++                result.message = stop.message().to_string();
++                return result;
++            }
++            head = self.exchange(&ctx, &req) => match head {
++                Ok(head) => head,
++                Err(fail) => {
++                    result.error = Some(fail.kind.as_str());
++                    result.message = fail.message;
++                    return result;
++                }
++            },
++        };
++        result.status = head.status.as_u16();
++        result.chains = head.chains;
++        result.ttfb_ms = millis(start.elapsed());
++        if !head.status.is_success() {
++            result.error = Some(ProbeError::Failed.as_str());
++            result.message = format!("status {}", head.status.as_u16());
++            return result;
++        }
++
++        let mut chunks = pin!(BodyDataStream::new(head.body));
++        let mut first: Option<Instant> = None;
++        let mut last = Instant::now();
++        loop {
++            if result.bytes >= max_bytes {
++                break;
++            }
++            tokio::select! {
++                chunk = chunks.next() => match chunk {
++                    Some(Ok(chunk)) => {
++                        let now = Instant::now();
++                        first.get_or_insert(now);
++                        last = now;
++                        result.bytes = (result.bytes + chunk.len() as u64).min(max_bytes);
++                    }
++                    Some(Err(err)) => {
++                        result.error = Some(ProbeError::Failed.as_str());
++                        result.message = err.to_string();
++                        break;
++                    }
++                    None => break,
++                },
++                stop = ctx.done() => {
++                    result.error = Some(stop.kind().as_str());
++                    result.message = stop.message().to_string();
++                    break;
++                }
++            }
++        }
++        if let Some(first) = first {
++            result.transfer_ms = millis(last.duration_since(first));
++        }
++        if result.bytes == 0 && result.error.is_none() {
++            result.error = Some(ProbeError::Failed.as_str());
++            result.message = "empty body".to_string();
++        }
++        result
++    }
++}
+diff --git a/crates/engine/src/probe/tests/mod.rs b/crates/engine/src/probe/tests/mod.rs
+index 6a5f6204..e61e43af 100644
+--- a/crates/engine/src/probe/tests/mod.rs
++++ b/crates/engine/src/probe/tests/mod.rs
+@@ -2,3 +2,4 @@ mod fetch;
+ mod outbound_ip;
+ mod rules;
+ mod services;
++mod speed;
+diff --git a/crates/engine/src/probe/tests/speed.rs b/crates/engine/src/probe/tests/speed.rs
+new file mode 100644
+index 00000000..44ac5ebe
+--- /dev/null
++++ b/crates/engine/src/probe/tests/speed.rs
+@@ -0,0 +1,66 @@
++use std::time::Duration;
++
++use crate::probe::testing::{FakeEnv, Resp, serve_fn};
++
++#[tokio::test]
++async fn counts_bytes_up_to_the_cap_through_the_named_proxy() {
++    let env = FakeEnv::new(&["node-a"]);
++    let server = serve_fn(|_| Resp {
++        status: 200,
++        body: vec![b'x'; 1_000_000],
++        ..Resp::default()
++    })
++    .await;
++
++    let answer = env
++        .prober()
++        .speed("node-a", &server.url("/down"), 100_000, 4000)
++        .await;
++
++    assert_eq!(answer.error, None, "{answer:?}");
++    assert_eq!(answer.status, 200);
++    assert_eq!(answer.bytes, 100_000);
++    assert_eq!(answer.chains, ["node-a"]);
++}
++
++#[tokio::test]
++async fn a_slow_body_still_reports_the_bytes_that_arrived() {
++    let env = FakeEnv::new(&["node-a"]);
++    let server = serve_fn(|_| {
++        Resp {
++            status: 200,
++            body: vec![b'x'; 1_000_000],
++            ..Resp::default()
++        }
++        .delayed(Duration::from_millis(300))
++    })
++    .await;
++
++    let answer = env
++        .prober()
++        .speed("node-a", &server.url("/down"), 1_000_000, 100)
++        .await;
++
++    assert_eq!(answer.error, Some("timeout"), "{answer:?}");
++    assert_eq!(answer.bytes, 0);
++}
++
++#[tokio::test]
++async fn an_unknown_proxy_and_a_bad_status_fail_without_bytes() {
++    let env = FakeEnv::new(&["node-a"]);
++    let server = serve_fn(|_| Resp::status(503)).await;
++    let prober = env.prober();
++
++    let unknown = prober
++        .speed("node-b", &server.url("/down"), 1000, 4000)
++        .await;
++    assert_eq!(unknown.error, Some("failed"), "{unknown:?}");
++    assert_eq!(unknown.bytes, 0);
++
++    let bad = prober
++        .speed("node-a", &server.url("/down"), 1000, 4000)
++        .await;
++    assert_eq!(bad.error, Some("failed"), "{bad:?}");
++    assert_eq!(bad.status, 503);
++    assert_eq!(bad.bytes, 0);
++}
+diff --git a/crates/proto/src/registry.rs b/crates/proto/src/registry.rs
+index b3bd3269..e7738660 100644
+--- a/crates/proto/src/registry.rs
++++ b/crates/proto/src/registry.rs
+@@ -201,6 +201,7 @@ macro_rules! with_methods {
+ 
+             { kind: unary, fun: probe_outbound_ip, name: "probe.outboundIp", exec: Concurrent, params: $crate::types::OutboundIpParams, result: $crate::types::OutboundIp, event: (), policy: None, cap: None }
+             { kind: unary, fun: probe_services, name: "probe.services", exec: Concurrent, params: $crate::types::ServicesParams, result: $crate::types::ServiceList, event: (), policy: None, cap: None }
++            { kind: unary, fun: probe_speed, name: "probe.speed", exec: Concurrent, params: $crate::types::SpeedParams, result: $crate::types::SpeedResult, event: (), policy: None, cap: None }
+ 
+             { kind: unary, fun: mitm_certificate, name: "mitm.certificate", exec: Concurrent, params: $crate::types::Empty, result: $crate::types::MitmCertificate, event: (), policy: None, cap: Mitm }
+             { kind: unary, fun: mitm_generate_certificate, name: "mitm.generateCertificate", exec: Concurrent, params: $crate::types::Empty, result: $crate::types::MitmCertificate, event: (), policy: None, cap: Mitm }
+diff --git a/crates/proto/src/types/probe.rs b/crates/proto/src/types/probe.rs
+index 280ada45..ee1a2432 100644
+--- a/crates/proto/src/types/probe.rs
++++ b/crates/proto/src/types/probe.rs
+@@ -67,6 +67,33 @@ dto! {
+         pub items: Vec<ServiceItem>,
+     }
+ 
++    pub struct SpeedParams {
++        pub proxy: String,
++        pub url: String,
++        /// Stop counting (and downloading) after this many body bytes.
++        pub max_bytes: u64,
++        /// Milliseconds.
++        #[serde(default, skip_serializing_if = "Option::is_none")]
++        pub timeout: Option<u64>,
++    }
++
++    pub struct SpeedResult {
++        pub status: u16,
++        pub bytes: u64,
++        /// Dial, TLS and response headers, in milliseconds.
++        pub ttfb_ms: i64,
++        /// First body byte to last, in milliseconds.
++        pub transfer_ms: i64,
++        #[serde(default, skip_serializing_if = "Vec::is_empty")]
++        pub chains: Vec<String>,
++        #[serde(default, skip_serializing_if = "Option::is_none")]
++        pub error: Option<String>,
++        #[serde(default, skip_serializing_if = "String::is_empty")]
++        pub message: String,
++        pub epoch: u64,
++        pub version: u64,
++    }
++
+     pub struct MitmCertificate {
+         /// Absent while no certificate authority exists.
+         #[serde(default, skip_serializing_if = "Option::is_none")]
+diff --git a/schema/api.json b/schema/api.json
+index 9b6f952e..8490bbfc 100644
+--- a/schema/api.json
++++ b/schema/api.json
+@@ -817,6 +817,17 @@
+         "$ref": "#/$defs/ServiceList"
+       }
+     },
++    {
++      "name": "probe.speed",
++      "kind": "unary",
++      "exec": "concurrent",
++      "params": {
++        "$ref": "#/$defs/SpeedParams"
++      },
++      "result": {
++        "$ref": "#/$defs/SpeedResult"
++      }
++    },
+     {
+       "name": "mitm.certificate",
+       "kind": "unary",
+@@ -6254,6 +6265,96 @@
+         "version"
+       ]
+     },
++    "SpeedParams": {
++      "type": "object",
++      "properties": {
++        "proxy": {
++          "type": "string"
++        },
++        "url": {
++          "type": "string"
++        },
++        "maxBytes": {
++          "type": "integer",
++          "format": "uint64",
++          "minimum": 0,
++          "description": "Stop counting (and downloading) after this many body bytes."
++        },
++        "timeout": {
++          "type": [
++            "integer",
++            "null"
++          ],
++          "format": "uint64",
++          "minimum": 0,
++          "description": "Milliseconds."
++        }
++      },
++      "required": [
++        "proxy",
++        "url",
++        "maxBytes"
++      ]
++    },
++    "SpeedResult": {
++      "type": "object",
++      "properties": {
++        "status": {
++          "type": "integer",
++          "format": "uint16",
++          "minimum": 0,
++          "maximum": 65535
++        },
++        "bytes": {
++          "type": "integer",
++          "format": "uint64",
++          "minimum": 0
++        },
++        "ttfbMs": {
++          "type": "integer",
++          "format": "int64",
++          "description": "Dial, TLS and response headers, in milliseconds."
++        },
++        "transferMs": {
++          "type": "integer",
++          "format": "int64",
++          "description": "First body byte to last, in milliseconds."
++        },
++        "chains": {
++          "type": "array",
++          "items": {
++            "type": "string"
++          }
++        },
++        "error": {
++          "type": [
++            "string",
++            "null"
++          ]
++        },
++        "message": {
++          "type": "string"
++        },
++        "epoch": {
++          "type": "integer",
++          "format": "uint64",
++          "minimum": 0
++        },
++        "version": {
++          "type": "integer",
++          "format": "uint64",
++          "minimum": 0
++        }
++      },
++      "required": [
++        "status",
++        "bytes",
++        "ttfbMs",
++        "transferMs",
++        "epoch",
++        "version"
++      ]
++    },
+     "MitmCertificate": {
+       "type": "object",
+       "properties": {
