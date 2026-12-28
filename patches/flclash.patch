@@ -1,34 +1,193 @@
 diff --git a/arb/intl_en.arb b/arb/intl_en.arb
-index 8996180..224f25b 100644
+index 8996180..3066cf9 100644
 --- a/arb/intl_en.arb
 +++ b/arb/intl_en.arb
-@@ -823,6 +823,16 @@
+@@ -823,6 +823,40 @@
    "restoreAllData": "Restore all data",
    "addProfile": "Add profile",
    "delayTest": "Delay test",
 +  "batchCheck": "Batch check",
-+  "batchCheckHint": "Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.",
++  "batchCheckHint": "Stage 1 · Latency + exit IP + purity (required)\nStage 2 · Download speed (optional, uses plan data)",
 +  "batchCheckSpeedSize": "Download per node",
 +  "batchCheckWithSpeed": "Download speed",
 +  "batchCheckSortScore": "Purity",
-+  "batchCheckProgress": "Checked {done} of {total}",
++  "batchCheckProgress": "Checked {done}/{total}",
++  "@batchCheckProgress": {
++    "placeholders": {
++      "done": {},
++      "total": {}
++    }
++  },
 +  "batchCheckNoNodes": "No checkable nodes in this group",
 +  "batchCheckSkipped": "{count} info or group entries skipped",
 +  "batchCheckPurity": "Purity",
 +  "batchCheckCoreStopped": "Start the core first, then run the batch check",
++  "batchPurityProgress": "Checking purity {done}/{total}",
++  "@batchPurityProgress": {
++    "placeholders": {
++      "done": {},
++      "total": {}
++    }
++  },
++  "batchSpeedProgress": "Testing speed {done}/{total}",
++  "@batchSpeedProgress": {
++    "placeholders": {
++      "done": {},
++      "total": {}
++    }
++  },
++  "batchFailed": "Purity check failed — {reason}",
++  "batchCopy": "Copy diagnostics",
++  "batchRetried": "Retried once",
++  "batchInvalidJson": "Invalid JSON",
    "testingDelay": "Testing latency",
    "proxyGroupEmpty": "Proxy group is empty",
    "confirmExitWindow": "Are you sure you want to exit the current window?",
+diff --git a/arb/intl_es.arb b/arb/intl_es.arb
+index 77265b8..08f6a37 100644
+--- a/arb/intl_es.arb
++++ b/arb/intl_es.arb
+@@ -749,6 +749,22 @@
+   "restoreAllData": "Restaurar todos los datos",
+   "addProfile": "Añadir perfil",
+   "delayTest": "Prueba de latencia",
++  "batchCheck": "Comprobación por lotes",
++  "batchCheckHint": "Fase 1 · Latencia + IP de salida + pureza (obligatoria)\nFase 2 · Velocidad de descarga (opcional, consume datos)",
++  "batchCheckSpeedSize": "Descarga por nodo",
++  "batchCheckWithSpeed": "Velocidad de descarga",
++  "batchCheckSortScore": "Pureza",
++  "batchCheckProgress": "Comprobados {done}/{total}",
++  "batchCheckNoNodes": "No hay nodos que comprobar en este grupo",
++  "batchCheckSkipped": "Se omitieron {count} grupos o entradas informativas",
++  "batchCheckPurity": "Pureza",
++  "batchCheckCoreStopped": "Inicia el núcleo antes de comprobar los nodos",
++  "batchPurityProgress": "Comprobando pureza {done}/{total}",
++  "batchSpeedProgress": "Midiendo velocidad {done}/{total}",
++  "batchFailed": "Error de pureza — {reason}",
++  "batchCopy": "Copiar diagnóstico",
++  "batchRetried": "Un reintento",
++  "batchInvalidJson": "JSON no válido",
+   "testingDelay": "Comprobando la latencia",
+   "proxyGroupEmpty": "El grupo de proxies está vacío",
+   "confirmExitWindow": "¿Seguro que quieres salir de la ventana actual?",
+diff --git a/arb/intl_fr.arb b/arb/intl_fr.arb
+index 9457035..b3ef172 100644
+--- a/arb/intl_fr.arb
++++ b/arb/intl_fr.arb
+@@ -749,6 +749,22 @@
+   "restoreAllData": "Restaurer toutes les données",
+   "addProfile": "Ajouter un profil",
+   "delayTest": "Test de délai",
++  "batchCheck": "Vérification par lot",
++  "batchCheckHint": "Étape 1 · Latence + IP de sortie + pureté (obligatoire)\nÉtape 2 · Débit descendant (facultatif, consomme des données)",
++  "batchCheckSpeedSize": "Volume par nœud",
++  "batchCheckWithSpeed": "Débit descendant",
++  "batchCheckSortScore": "Pureté",
++  "batchCheckProgress": "Vérifiés {done}/{total}",
++  "batchCheckNoNodes": "Aucun nœud à vérifier dans ce groupe",
++  "batchCheckSkipped": "{count} groupes ou informations ignorés",
++  "batchCheckPurity": "Pureté",
++  "batchCheckCoreStopped": "Démarrez le cœur avant la vérification",
++  "batchPurityProgress": "Vérification de la pureté {done}/{total}",
++  "batchSpeedProgress": "Mesure du débit {done}/{total}",
++  "batchFailed": "Échec du contrôle de pureté — {reason}",
++  "batchCopy": "Copier le diagnostic",
++  "batchRetried": "Un nouvel essai effectué",
++  "batchInvalidJson": "JSON non valide",
+   "testingDelay": "Test de latence en cours",
+   "proxyGroupEmpty": "Le groupe de proxys est vide",
+   "confirmExitWindow": "Voulez-vous vraiment quitter la fenêtre actuelle ?",
+diff --git a/arb/intl_ja.arb b/arb/intl_ja.arb
+index 64c0b05..f3781b8 100644
+--- a/arb/intl_ja.arb
++++ b/arb/intl_ja.arb
+@@ -749,6 +749,22 @@
+   "restoreAllData": "すべてのデータを復元",
+   "addProfile": "プロファイルを追加",
+   "delayTest": "遅延テスト",
++  "batchCheck": "一括チェック",
++  "batchCheckHint": "第 1 段階：遅延 + 出口 IP + 純度（必須）\n第 2 段階：ダウンロード速度（任意、通信量を消費）",
++  "batchCheckSpeedSize": "ノードごとのダウンロード量",
++  "batchCheckWithSpeed": "ダウンロード速度",
++  "batchCheckSortScore": "純度",
++  "batchCheckProgress": "確認済み {done}/{total}",
++  "batchCheckNoNodes": "このグループに確認できるノードはありません",
++  "batchCheckSkipped": "情報・グループ項目を {count} 件スキップしました",
++  "batchCheckPurity": "純度",
++  "batchCheckCoreStopped": "コアを起動してから一括チェックしてください",
++  "batchPurityProgress": "純度を確認中 {done}/{total}",
++  "batchSpeedProgress": "速度を測定中 {done}/{total}",
++  "batchFailed": "純度の確認に失敗：{reason}",
++  "batchCopy": "診断をコピー",
++  "batchRetried": "1 回再試行済み",
++  "batchInvalidJson": "JSON が不正です",
+   "testingDelay": "遅延をテスト中",
+   "proxyGroupEmpty": "プロキシグループが空です",
+   "confirmExitWindow": "現在のウィンドウを閉じてもよろしいですか？",
+diff --git a/arb/intl_ko.arb b/arb/intl_ko.arb
+index 8b7c0a7..196a5be 100644
+--- a/arb/intl_ko.arb
++++ b/arb/intl_ko.arb
+@@ -749,6 +749,22 @@
+   "restoreAllData": "모든 데이터 복원",
+   "addProfile": "프로필 추가",
+   "delayTest": "지연 테스트",
++  "batchCheck": "일괄 검사",
++  "batchCheckHint": "1단계 · 지연 시간 + 출구 IP + 순도 (필수)\n2단계 · 다운로드 속도 (선택 사항, 데이터 사용)",
++  "batchCheckSpeedSize": "노드별 다운로드 양",
++  "batchCheckWithSpeed": "다운로드 속도",
++  "batchCheckSortScore": "순도",
++  "batchCheckProgress": "검사 완료 {done}/{total}",
++  "batchCheckNoNodes": "이 그룹에 검사할 노드가 없습니다",
++  "batchCheckSkipped": "정보 또는 그룹 항목 {count}개 건너뜀",
++  "batchCheckPurity": "순도",
++  "batchCheckCoreStopped": "코어를 시작한 후 일괄 검사하세요",
++  "batchPurityProgress": "순도 검사 중 {done}/{total}",
++  "batchSpeedProgress": "속도 측정 중 {done}/{total}",
++  "batchFailed": "순도 검사 실패 — {reason}",
++  "batchCopy": "진단 복사",
++  "batchRetried": "1회 재시도함",
++  "batchInvalidJson": "잘못된 JSON",
+   "testingDelay": "지연 시간 테스트 중",
+   "proxyGroupEmpty": "프록시 그룹이 비어 있습니다",
+   "confirmExitWindow": "현재 창을 닫으시겠습니까?",
+diff --git a/arb/intl_ru.arb b/arb/intl_ru.arb
+index a4e5216..26b73de 100644
+--- a/arb/intl_ru.arb
++++ b/arb/intl_ru.arb
+@@ -749,6 +749,22 @@
+   "restoreAllData": "Восстановить все данные",
+   "addProfile": "Добавить профиль",
+   "delayTest": "Тест задержки",
++  "batchCheck": "Групповая проверка",
++  "batchCheckHint": "Этап 1 · Задержка + выходной IP + чистота (обязательно)\nЭтап 2 · Скорость загрузки (по выбору, расходует трафик)",
++  "batchCheckSpeedSize": "Объём загрузки на узел",
++  "batchCheckWithSpeed": "Скорость загрузки",
++  "batchCheckSortScore": "Чистота",
++  "batchCheckProgress": "Проверено {done}/{total}",
++  "batchCheckNoNodes": "В группе нет узлов для проверки",
++  "batchCheckSkipped": "Пропущено групп и записей с информацией — {count}",
++  "batchCheckPurity": "Чистота",
++  "batchCheckCoreStopped": "Запустите ядро перед проверкой",
++  "batchPurityProgress": "Проверка чистоты {done}/{total}",
++  "batchSpeedProgress": "Замер скорости {done}/{total}",
++  "batchFailed": "Ошибка проверки чистоты — {reason}",
++  "batchCopy": "Скопировать диагностику",
++  "batchRetried": "Повторено один раз",
++  "batchInvalidJson": "Некорректный JSON",
+   "testingDelay": "Проверка задержки",
+   "proxyGroupEmpty": "Группа прокси пуста",
+   "confirmExitWindow": "Вы уверены, что хотите закрыть текущее окно?",
 diff --git a/arb/intl_zh.arb b/arb/intl_zh.arb
-index 478c2d5..4c190d3 100644
+index 478c2d5..687c6ca 100644
 --- a/arb/intl_zh.arb
 +++ b/arb/intl_zh.arb
-@@ -749,6 +749,16 @@
+@@ -749,6 +749,22 @@
    "restoreAllData": "恢复所有数据",
    "addProfile": "添加配置",
    "delayTest": "延迟测试",
 +  "batchCheck": "批量检测",
-+  "batchCheckHint": "不切换当前连接，逐个检测组内每个节点的出口 IP、纯净度、延迟和下载速度。测速会消耗套餐流量。",
++  "batchCheckHint": "第 1 阶段：延迟 + 出口 IP + 纯净度（必做）\n第 2 阶段：下载测速（开关控制，消耗套餐流量）",
 +  "batchCheckSpeedSize": "每节点下载量",
 +  "batchCheckWithSpeed": "下载测速",
 +  "batchCheckSortScore": "纯净度",
@@ -37,9 +196,341 @@ index 478c2d5..4c190d3 100644
 +  "batchCheckSkipped": "已跳过 {count} 个信息/分组条目",
 +  "batchCheckPurity": "纯净度",
 +  "batchCheckCoreStopped": "先启动核心，再运行批量检测",
++  "batchPurityProgress": "正在检测纯净度 {done}/{total}",
++  "batchSpeedProgress": "正在测速 {done}/{total}",
++  "batchFailed": "纯净度失败：{reason}",
++  "batchCopy": "复制诊断",
++  "batchRetried": "已重试 1 次",
++  "batchInvalidJson": "JSON 解析失败",
    "testingDelay": "正在测试延迟",
    "proxyGroupEmpty": "策略组为空",
    "confirmExitWindow": "确定要退出当前窗口吗？",
+diff --git a/lib/common/batch_quality.dart b/lib/common/batch_quality.dart
+new file mode 100644
+index 0000000..1b96413
+--- /dev/null
++++ b/lib/common/batch_quality.dart
+@@ -0,0 +1,219 @@
++part of 'ip_quality.dart';
++
++class QualityAttempt {
++  const QualityAttempt(
++    this.source,
++    this.status,
++    this.elapsedMs, {
++    this.httpStatus,
++    this.retry = 0,
++  });
++
++  final IpQualitySource source;
++  final String status;
++  final int elapsedMs;
++  final int? httpStatus;
++  final int retry;
++
++  Map<String, Object?> toJson() => {
++    'source': source.name,
++    'status': status,
++    'elapsedMs': elapsedMs,
++    'httpStatus': ?httpStatus,
++    'retry': retry,
++  };
++}
++
++class BatchQuality {
++  final attempts = <QualityAttempt>[];
++  final _requests = <CancelToken>{};
++  late final Future<void> done;
++  DateTime? checkedAt;
++  int? elapsedMs;
++  List<IpQualityFailure> sourceFailures = const [];
++
++  bool cancelled = false;
++  bool internalError = false;
++  IpQuality? quality;
++
++  bool get failed => elapsedMs != null && !cancelled && quality == null;
++
++  List<QualityAttempt> get failures {
++    final last = {for (final a in attempts) a.source: a};
++    const order = [
++      'rateLimited',
++      'timeout',
++      'invalidJson',
++      'failed',
++      'noType',
++      'ipMismatch',
++    ];
++    return [
++      for (final status in order)
++        for (final a in last.values)
++          if (a.status == status) a,
++    ];
++  }
++
++  void _cancel() {
++    if (elapsedMs != null) return;
++    cancelled = true;
++    for (final token in _requests.toList()) {
++      token.cancel();
++    }
++  }
++}
++
++class BatchQualityRun {
++  BatchQualityRun(this.dio);
++
++  final Dio dio;
++  final _byIp = <String, BatchQuality>{};
++  final _cancel = CancelToken();
++  final _clock = Stopwatch();
++  Future<void> _starts = Future.value();
++
++  BatchQuality lookup(String ip) => _byIp.putIfAbsent(ip, () {
++    final result = BatchQuality();
++    result.done = _lookup(ip, result);
++    return result;
++  });
++
++  void cancel() {
++    if (_cancel.isCancelled) return;
++    _cancel.cancel();
++    for (final result in _byIp.values) {
++      result._cancel();
++    }
++    _byIp.clear();
++  }
++
++  // Only the start times are serialized. The two workers can overlap HTTP.
++  Future<void> _nextStart() async {
++    const spacing = Duration(milliseconds: 400);
++    final wait = spacing - _clock.elapsed;
++    if (_clock.isRunning && wait > Duration.zero && !_cancel.isCancelled) {
++      await Future.any<void>([Future<void>.delayed(wait), _cancel.whenCancel]);
++    }
++    _clock
++      ..reset()
++      ..start();
++  }
++
++  Future<void> _lookup(String ip, BatchQuality result) async {
++    final watch = Stopwatch()..start();
++    result.checkedAt = DateTime.now().toUtc();
++    try {
++      _starts = _starts.then((_) => _nextStart());
++      await _starts;
++      if (_cancel.isCancelled) return;
++      result.quality = await lookupIpQuality(
++        dio,
++        ip,
++        cancelToken: _cancel,
++        batch: result,
++      );
++    } on IpQualityLookupException catch (error) {
++      result.sourceFailures = error.failures;
++    } on Object {
++      if (!_cancel.isCancelled) result.internalError = true;
++    } finally {
++      result.elapsedMs = watch.elapsedMilliseconds;
++    }
++  }
++}
++
++Future<_Answer> _attempt({
++  required Dio dio,
++  required IpQualitySource source,
++  required String url,
++  required CancelToken cancelToken,
++  required Duration timeout,
++  required BatchQuality? batch,
++  required _Answer Function(Map<String, dynamic>) parse,
++}) async {
++  Future<_Answer> once(int retry) async {
++    final child = batch == null ? cancelToken : CancelToken();
++    batch?._requests.add(child);
++    final watch = Stopwatch()..start();
++    int? code;
++    var status = 'failed';
++    try {
++      if (cancelToken.isCancelled) throw cancelToken.cancelError!;
++      final response = await dio
++          .get<String>(
++            url,
++            cancelToken: child,
++            options: Options(
++              responseType: ResponseType.plain,
++              validateStatus: (_) => true,
++            ),
++          )
++          .timeout(
++            timeout,
++            onTimeout: () {
++              if (batch != null) child.cancel();
++              throw TimeoutException('source timeout');
++            },
++          );
++      code = response.statusCode;
++      if (code == HttpStatus.tooManyRequests) {
++        throw const _SourceFailure(IpQualitySourceStatus.rateLimited);
++      }
++      final raw = response.data ?? '';
++      Map<String, dynamic>? body;
++      try {
++        body = jsonDecode(raw) as Map<String, dynamic>;
++      } on Object {
++        if (code == HttpStatus.ok) {
++          status = 'invalidJson';
++          throw const _SourceFailure(IpQualitySourceStatus.failed);
++        }
++      }
++      if (source == IpQualitySource.proxyCheck && body?['status'] == 'denied') {
++        throw const _SourceFailure(IpQualitySourceStatus.rateLimited);
++      }
++      if (code != HttpStatus.ok || body == null) {
++        throw const _SourceFailure(IpQualitySourceStatus.failed);
++      }
++      final value = parse(body);
++      final noType = value.type == null && !value.assumesResidential;
++      status = noType ? 'noType' : 'ok';
++      return value;
++    } on Object catch (error) {
++      if (status == 'failed') status = _statusOf(error).name;
++      rethrow;
++    } finally {
++      batch?._requests.remove(child);
++      if (!cancelToken.isCancelled) {
++        batch?.attempts.add(
++          QualityAttempt(
++            source,
++            status,
++            watch.elapsedMilliseconds,
++            httpStatus: code,
++            retry: retry,
++          ),
++        );
++      }
++    }
++  }
++
++  for (var retry = 0; ; retry++) {
++    try {
++      if (cancelToken.isCancelled) throw cancelToken.cancelError!;
++      return await once(retry);
++    } on Object catch (error) {
++      if (batch == null ||
++          retry != 0 ||
++          cancelToken.isCancelled ||
++          _statusOf(error) != IpQualitySourceStatus.timeout) {
++        rethrow;
++      }
++      await Future.any<void>([
++        Future<void>.delayed(const Duration(milliseconds: 1100)),
++        cancelToken.whenCancel,
++      ]);
++    }
++  }
++}
+diff --git a/lib/common/ip_quality.dart b/lib/common/ip_quality.dart
+index fb61eed..7b54b65 100644
+--- a/lib/common/ip_quality.dart
++++ b/lib/common/ip_quality.dart
+@@ -6,6 +6,8 @@ import 'package:dio/dio.dart';
+ import 'package:fl_clash/enum/enum.dart';
+ import 'package:fl_clash/models/models.dart';
+ 
++part 'batch_quality.dart';
++
+ typedef IpQualityFailure = ({
+   IpQualitySource source,
+   IpQualitySourceStatus status,
+@@ -51,21 +53,24 @@ Future<IpQuality> lookupIpQuality(
+   String ip, {
+   required CancelToken cancelToken,
+   Duration timeout = const Duration(seconds: 8),
++  BatchQuality? batch,
+ }) async {
+   final answers = <_Answer>[];
+   final failures = <IpQualityFailure>[];
+   for (final wave in const [_scoring, _fallbacks]) {
+     final replies = await Future.wait([
+       for (final source in wave)
+-        _query(dio, source, ip, cancelToken, timeout).then<_Answer?>(
+-          (answer) => answer,
+-          onError: (Object error) {
+-            failures.add((source: source, status: _statusOf(error)));
+-            return null;
+-          },
+-        ),
++        if (batch == null || source != IpQualitySource.identMe)
++          _query(dio, source, ip, cancelToken, timeout, batch).then<_Answer?>(
++            (answer) => answer,
++            onError: (Object error) {
++              failures.add((source: source, status: _statusOf(error)));
++              return null;
++            },
++          ),
+     ]);
+     answers.addAll(replies.nonNulls);
++    if (cancelToken.isCancelled) break;
+     final quality = _merge(ip, answers);
+     if (quality != null) {
+       return quality;
+@@ -106,29 +111,32 @@ Future<_Answer> _query(
+   String ip,
+   CancelToken cancelToken,
+   Duration timeout,
+-) async {
+-  final response = await dio
+-      .get<String>(
+-        _urlOf(source, ip),
+-        cancelToken: cancelToken,
+-        options: Options(
+-          responseType: ResponseType.plain,
+-          validateStatus: (_) => true,
+-        ),
+-      )
+-      .timeout(timeout);
+-  if (response.statusCode == HttpStatus.tooManyRequests) {
+-    throw const _SourceFailure(IpQualitySourceStatus.rateLimited);
+-  }
+-  if (response.statusCode != HttpStatus.ok) {
+-    throw const _SourceFailure(IpQualitySourceStatus.failed);
+-  }
+-  final json = jsonDecode(response.data ?? '') as Map<String, dynamic>;
+-  final answer = _parse(source, ip, json);
+-  if (answer == null) {
+-    throw const _SourceFailure(IpQualitySourceStatus.noType);
+-  }
+-  return answer;
++  BatchQuality? batch,
++) {
++  return _attempt(
++    dio: dio,
++    source: source,
++    url: _urlOf(source, ip),
++    cancelToken: cancelToken,
++    timeout: timeout,
++    batch: batch,
++    parse: (json) {
++      final other = json['ip'];
++      if (batch != null && other is String) {
++        if (other != ip &&
++            (InternetAddress.tryParse(ip) == null ||
++                InternetAddress.tryParse(ip) !=
++                    InternetAddress.tryParse(other))) {
++          throw const _SourceFailure(IpQualitySourceStatus.ipMismatch);
++        }
++      }
++      final answer = _parse(source, ip, json);
++      if (answer == null) {
++        throw const _SourceFailure(IpQualitySourceStatus.noType);
++      }
++      return answer;
++    },
++  );
+ }
+ 
+ IpQualitySourceStatus _statusOf(Object error) {
 diff --git a/lib/core/api/core_api.dart b/lib/core/api/core_api.dart
 index 3d770b0..7e51ad1 100644
 --- a/lib/core/api/core_api.dart
@@ -148,7 +639,7 @@ index ce185cb..b6f2c0a 100644
    Future<JsonMap?> mitmCertificate() => _call(
      'mitm.certificate',
 diff --git a/lib/core/service_probe.dart b/lib/core/service_probe.dart
-index 098adaa..f96397b 100644
+index 098adaa..44d957c 100644
 --- a/lib/core/service_probe.dart
 +++ b/lib/core/service_probe.dart
 @@ -4,6 +4,7 @@ import 'package:fl_clash/common/constant.dart';
@@ -159,17 +650,14 @@ index 098adaa..f96397b 100644
  import 'api/model_api.dart';
  import 'controller.dart';
  
-@@ -212,3 +213,26 @@ IpInfo? parseOutboundIp(OutboundIpResult result) {
+@@ -212,3 +213,23 @@ IpInfo? parseOutboundIp(OutboundIpResult result) {
      return null;
    }
  }
 +
-+/// Cloudflare's speed endpoint serves exactly the bytes asked for.
 +String speedTestUrl(int maxBytes) =>
 +    'https://speed.cloudflare.com/__down?bytes=$maxBytes';
 +
-+/// Downloads up to [maxBytes] through [proxyName] without switching the
-+/// current selection; the result's `mbps` is the measured rate.
 +Future<SpeedResult> measureDownloadSpeed(
 +  CoreController core,
 +  String proxyName, {
@@ -187,10 +675,10 @@ index 098adaa..f96397b 100644
 +  );
 +}
 diff --git a/lib/l10n/l10n.dart b/lib/l10n/l10n.dart
-index 100000c..3bb525c 100644
+index 100000c..f60cac6 100644
 --- a/lib/l10n/l10n.dart
 +++ b/lib/l10n/l10n.dart
-@@ -4605,6 +4605,66 @@ abstract class AppLocalizations {
+@@ -4605,6 +4605,102 @@ abstract class AppLocalizations {
    /// **'Delay test'**
    String get delayTest;
  
@@ -203,7 +691,7 @@ index 100000c..3bb525c 100644
 +  /// No description provided for @batchCheckHint.
 +  ///
 +  /// In en, this message translates to:
-+  /// **'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.'**
++  /// **'Stage 1 · Latency + exit IP + purity (required)\nStage 2 · Download speed (optional, uses plan data)'**
 +  String get batchCheckHint;
 +
 +  /// No description provided for @batchCheckSpeedSize.
@@ -227,7 +715,7 @@ index 100000c..3bb525c 100644
 +  /// No description provided for @batchCheckProgress.
 +  ///
 +  /// In en, this message translates to:
-+  /// **'Checked {done} of {total}'**
++  /// **'Checked {done}/{total}'**
 +  String batchCheckProgress(Object done, Object total);
 +
 +  /// No description provided for @batchCheckNoNodes.
@@ -254,14 +742,50 @@ index 100000c..3bb525c 100644
 +  /// **'Start the core first, then run the batch check'**
 +  String get batchCheckCoreStopped;
 +
++  /// No description provided for @batchPurityProgress.
++  ///
++  /// In en, this message translates to:
++  /// **'Checking purity {done}/{total}'**
++  String batchPurityProgress(Object done, Object total);
++
++  /// No description provided for @batchSpeedProgress.
++  ///
++  /// In en, this message translates to:
++  /// **'Testing speed {done}/{total}'**
++  String batchSpeedProgress(Object done, Object total);
++
++  /// No description provided for @batchFailed.
++  ///
++  /// In en, this message translates to:
++  /// **'Purity check failed — {reason}'**
++  String batchFailed(Object reason);
++
++  /// No description provided for @batchCopy.
++  ///
++  /// In en, this message translates to:
++  /// **'Copy diagnostics'**
++  String get batchCopy;
++
++  /// No description provided for @batchRetried.
++  ///
++  /// In en, this message translates to:
++  /// **'Retried once'**
++  String get batchRetried;
++
++  /// No description provided for @batchInvalidJson.
++  ///
++  /// In en, this message translates to:
++  /// **'Invalid JSON'**
++  String get batchInvalidJson;
++
    /// No description provided for @testingDelay.
    ///
    /// In en, this message translates to:
 diff --git a/lib/l10n/l10n_en.dart b/lib/l10n/l10n_en.dart
-index 92a62f1..38e927e 100644
+index 92a62f1..fc480bb 100644
 --- a/lib/l10n/l10n_en.dart
 +++ b/lib/l10n/l10n_en.dart
-@@ -2500,6 +2500,42 @@ class AppLocalizationsEn extends AppLocalizations {
+@@ -2500,6 +2500,66 @@ class AppLocalizationsEn extends AppLocalizations {
    @override
    String get delayTest => 'Delay test';
  
@@ -270,7 +794,7 @@ index 92a62f1..38e927e 100644
 +
 +  @override
 +  String get batchCheckHint =>
-+      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++      'Stage 1 · Latency + exit IP + purity (required)\nStage 2 · Download speed (optional, uses plan data)';
 +
 +  @override
 +  String get batchCheckSpeedSize => 'Download per node';
@@ -283,7 +807,7 @@ index 92a62f1..38e927e 100644
 +
 +  @override
 +  String batchCheckProgress(Object done, Object total) {
-+    return 'Checked $done of $total';
++    return 'Checked $done/$total';
 +  }
 +
 +  @override
@@ -300,250 +824,390 @@ index 92a62f1..38e927e 100644
 +  @override
 +  String get batchCheckCoreStopped =>
 +      'Start the core first, then run the batch check';
++
++  @override
++  String batchPurityProgress(Object done, Object total) {
++    return 'Checking purity $done/$total';
++  }
++
++  @override
++  String batchSpeedProgress(Object done, Object total) {
++    return 'Testing speed $done/$total';
++  }
++
++  @override
++  String batchFailed(Object reason) {
++    return 'Purity check failed — $reason';
++  }
++
++  @override
++  String get batchCopy => 'Copy diagnostics';
++
++  @override
++  String get batchRetried => 'Retried once';
++
++  @override
++  String get batchInvalidJson => 'Invalid JSON';
 +
    @override
    String get testingDelay => 'Testing latency';
  
 diff --git a/lib/l10n/l10n_es.dart b/lib/l10n/l10n_es.dart
-index e35641b..3b21363 100644
+index e35641b..c0a15ca 100644
 --- a/lib/l10n/l10n_es.dart
 +++ b/lib/l10n/l10n_es.dart
-@@ -2525,6 +2525,42 @@ class AppLocalizationsEs extends AppLocalizations {
+@@ -2525,6 +2525,66 @@ class AppLocalizationsEs extends AppLocalizations {
    @override
    String get delayTest => 'Prueba de latencia';
  
 +  @override
-+  String get batchCheck => 'Batch check';
++  String get batchCheck => 'Comprobación por lotes';
 +
 +  @override
 +  String get batchCheckHint =>
-+      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++      'Fase 1 · Latencia + IP de salida + pureza (obligatoria)\nFase 2 · Velocidad de descarga (opcional, consume datos)';
 +
 +  @override
-+  String get batchCheckSpeedSize => 'Download per node';
++  String get batchCheckSpeedSize => 'Descarga por nodo';
 +
 +  @override
-+  String get batchCheckWithSpeed => 'Download speed';
++  String get batchCheckWithSpeed => 'Velocidad de descarga';
 +
 +  @override
-+  String get batchCheckSortScore => 'Purity';
++  String get batchCheckSortScore => 'Pureza';
 +
 +  @override
 +  String batchCheckProgress(Object done, Object total) {
-+    return 'Checked $done of $total';
++    return 'Comprobados $done/$total';
 +  }
 +
 +  @override
-+  String get batchCheckNoNodes => 'No checkable nodes in this group';
++  String get batchCheckNoNodes => 'No hay nodos que comprobar en este grupo';
 +
 +  @override
 +  String batchCheckSkipped(Object count) {
-+    return '$count info or group entries skipped';
++    return 'Se omitieron $count grupos o entradas informativas';
 +  }
 +
 +  @override
-+  String get batchCheckPurity => 'Purity';
++  String get batchCheckPurity => 'Pureza';
 +
 +  @override
 +  String get batchCheckCoreStopped =>
-+      'Start the core first, then run the batch check';
++      'Inicia el núcleo antes de comprobar los nodos';
++
++  @override
++  String batchPurityProgress(Object done, Object total) {
++    return 'Comprobando pureza $done/$total';
++  }
++
++  @override
++  String batchSpeedProgress(Object done, Object total) {
++    return 'Midiendo velocidad $done/$total';
++  }
++
++  @override
++  String batchFailed(Object reason) {
++    return 'Error de pureza — $reason';
++  }
++
++  @override
++  String get batchCopy => 'Copiar diagnóstico';
++
++  @override
++  String get batchRetried => 'Un reintento';
++
++  @override
++  String get batchInvalidJson => 'JSON no válido';
 +
    @override
    String get testingDelay => 'Comprobando la latencia';
  
 diff --git a/lib/l10n/l10n_fr.dart b/lib/l10n/l10n_fr.dart
-index be0da47..28f3cfa 100644
+index be0da47..432e4f4 100644
 --- a/lib/l10n/l10n_fr.dart
 +++ b/lib/l10n/l10n_fr.dart
-@@ -2525,6 +2525,42 @@ class AppLocalizationsFr extends AppLocalizations {
+@@ -2525,6 +2525,65 @@ class AppLocalizationsFr extends AppLocalizations {
    @override
    String get delayTest => 'Test de délai';
  
 +  @override
-+  String get batchCheck => 'Batch check';
++  String get batchCheck => 'Vérification par lot';
 +
 +  @override
 +  String get batchCheckHint =>
-+      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++      'Étape 1 · Latence + IP de sortie + pureté (obligatoire)\nÉtape 2 · Débit descendant (facultatif, consomme des données)';
 +
 +  @override
-+  String get batchCheckSpeedSize => 'Download per node';
++  String get batchCheckSpeedSize => 'Volume par nœud';
 +
 +  @override
-+  String get batchCheckWithSpeed => 'Download speed';
++  String get batchCheckWithSpeed => 'Débit descendant';
 +
 +  @override
-+  String get batchCheckSortScore => 'Purity';
++  String get batchCheckSortScore => 'Pureté';
 +
 +  @override
 +  String batchCheckProgress(Object done, Object total) {
-+    return 'Checked $done of $total';
++    return 'Vérifiés $done/$total';
 +  }
 +
 +  @override
-+  String get batchCheckNoNodes => 'No checkable nodes in this group';
++  String get batchCheckNoNodes => 'Aucun nœud à vérifier dans ce groupe';
 +
 +  @override
 +  String batchCheckSkipped(Object count) {
-+    return '$count info or group entries skipped';
++    return '$count groupes ou informations ignorés';
 +  }
 +
 +  @override
-+  String get batchCheckPurity => 'Purity';
++  String get batchCheckPurity => 'Pureté';
 +
 +  @override
-+  String get batchCheckCoreStopped =>
-+      'Start the core first, then run the batch check';
++  String get batchCheckCoreStopped => 'Démarrez le cœur avant la vérification';
++
++  @override
++  String batchPurityProgress(Object done, Object total) {
++    return 'Vérification de la pureté $done/$total';
++  }
++
++  @override
++  String batchSpeedProgress(Object done, Object total) {
++    return 'Mesure du débit $done/$total';
++  }
++
++  @override
++  String batchFailed(Object reason) {
++    return 'Échec du contrôle de pureté — $reason';
++  }
++
++  @override
++  String get batchCopy => 'Copier le diagnostic';
++
++  @override
++  String get batchRetried => 'Un nouvel essai effectué';
++
++  @override
++  String get batchInvalidJson => 'JSON non valide';
 +
    @override
    String get testingDelay => 'Test de latence en cours';
  
 diff --git a/lib/l10n/l10n_ja.dart b/lib/l10n/l10n_ja.dart
-index 6b56b5d..854ccd2 100644
+index 6b56b5d..1be4f6c 100644
 --- a/lib/l10n/l10n_ja.dart
 +++ b/lib/l10n/l10n_ja.dart
-@@ -2394,6 +2394,42 @@ class AppLocalizationsJa extends AppLocalizations {
+@@ -2394,6 +2394,65 @@ class AppLocalizationsJa extends AppLocalizations {
    @override
    String get delayTest => '遅延テスト';
  
 +  @override
-+  String get batchCheck => 'Batch check';
++  String get batchCheck => '一括チェック';
 +
 +  @override
 +  String get batchCheckHint =>
-+      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++      '第 1 段階：遅延 + 出口 IP + 純度（必須）\n第 2 段階：ダウンロード速度（任意、通信量を消費）';
 +
 +  @override
-+  String get batchCheckSpeedSize => 'Download per node';
++  String get batchCheckSpeedSize => 'ノードごとのダウンロード量';
 +
 +  @override
-+  String get batchCheckWithSpeed => 'Download speed';
++  String get batchCheckWithSpeed => 'ダウンロード速度';
 +
 +  @override
-+  String get batchCheckSortScore => 'Purity';
++  String get batchCheckSortScore => '純度';
 +
 +  @override
 +  String batchCheckProgress(Object done, Object total) {
-+    return 'Checked $done of $total';
++    return '確認済み $done/$total';
 +  }
 +
 +  @override
-+  String get batchCheckNoNodes => 'No checkable nodes in this group';
++  String get batchCheckNoNodes => 'このグループに確認できるノードはありません';
 +
 +  @override
 +  String batchCheckSkipped(Object count) {
-+    return '$count info or group entries skipped';
++    return '情報・グループ項目を $count 件スキップしました';
 +  }
 +
 +  @override
-+  String get batchCheckPurity => 'Purity';
++  String get batchCheckPurity => '純度';
 +
 +  @override
-+  String get batchCheckCoreStopped =>
-+      'Start the core first, then run the batch check';
++  String get batchCheckCoreStopped => 'コアを起動してから一括チェックしてください';
++
++  @override
++  String batchPurityProgress(Object done, Object total) {
++    return '純度を確認中 $done/$total';
++  }
++
++  @override
++  String batchSpeedProgress(Object done, Object total) {
++    return '速度を測定中 $done/$total';
++  }
++
++  @override
++  String batchFailed(Object reason) {
++    return '純度の確認に失敗：$reason';
++  }
++
++  @override
++  String get batchCopy => '診断をコピー';
++
++  @override
++  String get batchRetried => '1 回再試行済み';
++
++  @override
++  String get batchInvalidJson => 'JSON が不正です';
 +
    @override
    String get testingDelay => '遅延をテスト中';
  
 diff --git a/lib/l10n/l10n_ko.dart b/lib/l10n/l10n_ko.dart
-index 311bde3..a83c8c9 100644
+index 311bde3..ce68e1f 100644
 --- a/lib/l10n/l10n_ko.dart
 +++ b/lib/l10n/l10n_ko.dart
-@@ -2449,6 +2449,42 @@ class AppLocalizationsKo extends AppLocalizations {
+@@ -2449,6 +2449,65 @@ class AppLocalizationsKo extends AppLocalizations {
    @override
    String get delayTest => '지연 테스트';
  
 +  @override
-+  String get batchCheck => 'Batch check';
++  String get batchCheck => '일괄 검사';
 +
 +  @override
 +  String get batchCheckHint =>
-+      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++      '1단계 · 지연 시간 + 출구 IP + 순도 (필수)\n2단계 · 다운로드 속도 (선택 사항, 데이터 사용)';
 +
 +  @override
-+  String get batchCheckSpeedSize => 'Download per node';
++  String get batchCheckSpeedSize => '노드별 다운로드 양';
 +
 +  @override
-+  String get batchCheckWithSpeed => 'Download speed';
++  String get batchCheckWithSpeed => '다운로드 속도';
 +
 +  @override
-+  String get batchCheckSortScore => 'Purity';
++  String get batchCheckSortScore => '순도';
 +
 +  @override
 +  String batchCheckProgress(Object done, Object total) {
-+    return 'Checked $done of $total';
++    return '검사 완료 $done/$total';
 +  }
 +
 +  @override
-+  String get batchCheckNoNodes => 'No checkable nodes in this group';
++  String get batchCheckNoNodes => '이 그룹에 검사할 노드가 없습니다';
 +
 +  @override
 +  String batchCheckSkipped(Object count) {
-+    return '$count info or group entries skipped';
++    return '정보 또는 그룹 항목 $count개 건너뜀';
 +  }
 +
 +  @override
-+  String get batchCheckPurity => 'Purity';
++  String get batchCheckPurity => '순도';
 +
 +  @override
-+  String get batchCheckCoreStopped =>
-+      'Start the core first, then run the batch check';
++  String get batchCheckCoreStopped => '코어를 시작한 후 일괄 검사하세요';
++
++  @override
++  String batchPurityProgress(Object done, Object total) {
++    return '순도 검사 중 $done/$total';
++  }
++
++  @override
++  String batchSpeedProgress(Object done, Object total) {
++    return '속도 측정 중 $done/$total';
++  }
++
++  @override
++  String batchFailed(Object reason) {
++    return '순도 검사 실패 — $reason';
++  }
++
++  @override
++  String get batchCopy => '진단 복사';
++
++  @override
++  String get batchRetried => '1회 재시도함';
++
++  @override
++  String get batchInvalidJson => '잘못된 JSON';
 +
    @override
    String get testingDelay => '지연 시간 테스트 중';
  
 diff --git a/lib/l10n/l10n_ru.dart b/lib/l10n/l10n_ru.dart
-index b65d567..49103bc 100644
+index b65d567..bbb733d 100644
 --- a/lib/l10n/l10n_ru.dart
 +++ b/lib/l10n/l10n_ru.dart
-@@ -2501,6 +2501,42 @@ class AppLocalizationsRu extends AppLocalizations {
+@@ -2501,6 +2501,65 @@ class AppLocalizationsRu extends AppLocalizations {
    @override
    String get delayTest => 'Тест задержки';
  
 +  @override
-+  String get batchCheck => 'Batch check';
++  String get batchCheck => 'Групповая проверка';
 +
 +  @override
 +  String get batchCheckHint =>
-+      'Checks every node in the group without switching your current connection: exit IP, purity score, delay and download speed. Speed tests use traffic from your plan.';
++      'Этап 1 · Задержка + выходной IP + чистота (обязательно)\nЭтап 2 · Скорость загрузки (по выбору, расходует трафик)';
 +
 +  @override
-+  String get batchCheckSpeedSize => 'Download per node';
++  String get batchCheckSpeedSize => 'Объём загрузки на узел';
 +
 +  @override
-+  String get batchCheckWithSpeed => 'Download speed';
++  String get batchCheckWithSpeed => 'Скорость загрузки';
 +
 +  @override
-+  String get batchCheckSortScore => 'Purity';
++  String get batchCheckSortScore => 'Чистота';
 +
 +  @override
 +  String batchCheckProgress(Object done, Object total) {
-+    return 'Checked $done of $total';
++    return 'Проверено $done/$total';
 +  }
 +
 +  @override
-+  String get batchCheckNoNodes => 'No checkable nodes in this group';
++  String get batchCheckNoNodes => 'В группе нет узлов для проверки';
 +
 +  @override
 +  String batchCheckSkipped(Object count) {
-+    return '$count info or group entries skipped';
++    return 'Пропущено групп и записей с информацией — $count';
 +  }
 +
 +  @override
-+  String get batchCheckPurity => 'Purity';
++  String get batchCheckPurity => 'Чистота';
 +
 +  @override
-+  String get batchCheckCoreStopped =>
-+      'Start the core first, then run the batch check';
++  String get batchCheckCoreStopped => 'Запустите ядро перед проверкой';
++
++  @override
++  String batchPurityProgress(Object done, Object total) {
++    return 'Проверка чистоты $done/$total';
++  }
++
++  @override
++  String batchSpeedProgress(Object done, Object total) {
++    return 'Замер скорости $done/$total';
++  }
++
++  @override
++  String batchFailed(Object reason) {
++    return 'Ошибка проверки чистоты — $reason';
++  }
++
++  @override
++  String get batchCopy => 'Скопировать диагностику';
++
++  @override
++  String get batchRetried => 'Повторено один раз';
++
++  @override
++  String get batchInvalidJson => 'Некорректный JSON';
 +
    @override
    String get testingDelay => 'Проверка задержки';
  
 diff --git a/lib/l10n/l10n_zh.dart b/lib/l10n/l10n_zh.dart
-index d050e32..c858d49 100644
+index d050e32..16981e0 100644
 --- a/lib/l10n/l10n_zh.dart
 +++ b/lib/l10n/l10n_zh.dart
-@@ -2381,6 +2381,41 @@ class AppLocalizationsZh extends AppLocalizations {
+@@ -2381,6 +2381,65 @@ class AppLocalizationsZh extends AppLocalizations {
    @override
    String get delayTest => '延迟测试';
  
@@ -552,7 +1216,7 @@ index d050e32..c858d49 100644
 +
 +  @override
 +  String get batchCheckHint =>
-+      '不切换当前连接，逐个检测组内每个节点的出口 IP、纯净度、延迟和下载速度。测速会消耗套餐流量。';
++      '第 1 阶段：延迟 + 出口 IP + 纯净度（必做）\n第 2 阶段：下载测速（开关控制，消耗套餐流量）';
 +
 +  @override
 +  String get batchCheckSpeedSize => '每节点下载量';
@@ -582,28 +1246,54 @@ index d050e32..c858d49 100644
 +  @override
 +  String get batchCheckCoreStopped => '先启动核心，再运行批量检测';
 +
++  @override
++  String batchPurityProgress(Object done, Object total) {
++    return '正在检测纯净度 $done/$total';
++  }
++
++  @override
++  String batchSpeedProgress(Object done, Object total) {
++    return '正在测速 $done/$total';
++  }
++
++  @override
++  String batchFailed(Object reason) {
++    return '纯净度失败：$reason';
++  }
++
++  @override
++  String get batchCopy => '复制诊断';
++
++  @override
++  String get batchRetried => '已重试 1 次';
++
++  @override
++  String get batchInvalidJson => 'JSON 解析失败';
++
    @override
    String get testingDelay => '正在测试延迟';
  
 diff --git a/lib/views/batch_check.dart b/lib/views/batch_check.dart
 new file mode 100644
-index 0000000..c647a4a
+index 0000000..d435d8c
 --- /dev/null
 +++ b/lib/views/batch_check.dart
-@@ -0,0 +1,419 @@
+@@ -0,0 +1,578 @@
 +import 'dart:async';
++import 'dart:convert';
 +import 'dart:math' as math;
 +
 +import 'package:fl_clash/common/common.dart';
++import 'package:fl_clash/common/ip_quality.dart';
 +import 'package:fl_clash/core/core.dart' show SpeedResult;
 +import 'package:fl_clash/core/service_probe.dart';
-+import 'package:fl_clash/features/ip_quality/ip_quality_sheet.dart';
 +import 'package:fl_clash/features/ip_quality/labels.dart';
++import 'package:fl_clash/l10n/l10n.dart';
 +import 'package:fl_clash/models/models.dart';
-+import 'package:fl_clash/providers/ip_quality.dart';
 +import 'package:fl_clash/providers/providers.dart';
 +import 'package:fl_clash/ui/icons/icons.dart';
 +import 'package:fl_clash/widgets/widgets.dart';
++import 'package:flutter/services.dart';
 +import 'package:flutter/widgets.dart';
 +import 'package:flutter_riverpod/flutter_riverpod.dart';
 +
@@ -618,8 +1308,40 @@ index 0000000..c647a4a
 +  bool done = false;
 +  int? delayMs;
 +  IpInfo? ipInfo;
-+  IpQuality? quality;
-+  bool qualityFailed = false;
++  BatchQuality lookup = BatchQuality();
++  DateTime? checkedAt;
++  IpQuality? get quality => lookup.quality;
++  bool get qualityFailed => lookup.failed;
++  List<QualityAttempt> get qualityFailures => lookup.failures;
++  String? get qualityError => !qualityFailed
++      ? null
++      : qualityFailures.isEmpty
++      ? 'lookup failed'
++      : qualityFailures
++            .take(2)
++            .map((a) => '${a.source.name} ${a.status}')
++            .join(', ');
++
++  String diagnostics() => const JsonEncoder.withIndent('  ').convert({
++    'node': proxy.name,
++    'exitIp': ipInfo?.ip,
++    'delayMs': delayMs,
++    'checkedAt': checkedAt?.toIso8601String(),
++    'qualityStartedAt': lookup.checkedAt?.toIso8601String(),
++    'elapsedMs': lookup.elapsedMs,
++    'score': score,
++    'cancelled': lookup.cancelled,
++    'qualityError': qualityError,
++    'internalError': lookup.internalError,
++    'lookupFailures': [
++      for (final f in lookup.sourceFailures)
++        {'source': f.source.name, 'status': f.status.name},
++    ],
++    'sources': [for (final a in lookup.attempts) a.toJson()],
++    'upstream': '3bd22c49e67c1ae805a6278d102bd317435ad844',
++    'patchVersion': 'batch-check-2.0.0',
++  });
++
 +  SpeedResult? speed;
 +  bool speedRunning = false;
 +
@@ -656,6 +1378,9 @@ index 0000000..c647a4a
 +}
 +
 +int compareNodeChecks(NodeCheck a, NodeCheck b, BatchSort sort) {
++  if (a.qualityFailed != b.qualityFailed) {
++    return a.qualityFailed ? 1 : -1;
++  }
 +  final order = switch (sort) {
 +    BatchSort.score => _desc(a.score, b.score),
 +    BatchSort.speed => _desc(a.mbps, b.mbps),
@@ -694,6 +1419,10 @@ index 0000000..c647a4a
 +  bool _withSpeed = true;
 +  int _sizeMb = 10;
 +  bool _running = false;
++  BatchQualityRun? _lookups;
++  bool _speedPhase = false;
++  int _speedDone = 0;
++  int _speedTotal = 0;
 +  bool _attempted = false;
 +  int _runId = 0;
 +  Completer<void>? _abort;
@@ -717,9 +1446,14 @@ index 0000000..c647a4a
 +        if (isCheckableMember(proxy, groupNames)) proxy,
 +    ];
 +    final results = [for (final proxy in members) NodeCheck(proxy)];
++    _lookups?.cancel();
++    _lookups = BatchQualityRun(request.dio);
 +    _abort = Completer<void>();
 +    setState(() {
 +      _running = true;
++      _speedPhase = false;
++      _speedDone = 0;
++      _speedTotal = 0;
 +      _attempted = true;
 +      _results = results;
 +      _skipped = group.all.length - members.length;
@@ -736,11 +1470,26 @@ index 0000000..c647a4a
 +    }
 +  }
 +
-+  void _stop() {
++  @override
++  void dispose() {
++    _cancel();
++    super.dispose();
++  }
++
++  void _cancel() {
 +    _runId++;
++    _lookups?.cancel();
 +    if (!(_abort?.isCompleted ?? true)) {
 +      _abort?.complete();
 +    }
++    for (final check in _results) {
++      check.running = false;
++      check.speedRunning = false;
++    }
++  }
++
++  void _stop() {
++    _cancel();
 +    setState(() => _running = false);
 +  }
 +
@@ -758,13 +1507,14 @@ index 0000000..c647a4a
 +    }
 +
 +    await Future.wait([
-+      for (var i = 0; i < math.min(4, results.length); i++) worker(),
++      for (var i = 0; i < math.min(2, results.length); i++) worker(),
 +    ]);
 +  }
 +
 +  Future<void> _checkOne(int runId, Group group, NodeCheck check) async {
 +    final core = ref.read(coreHandlerProvider);
 +    final name = check.proxy.name;
++    check.checkedAt = DateTime.now().toUtc();
 +    check.running = true;
 +    _refresh(runId);
 +    final delayTimeout = ref.read(appSettingProvider).delayTestTimeout;
@@ -791,12 +1541,12 @@ index 0000000..c647a4a
 +      }(),
 +    ]);
 +    final ip = check.ipInfo?.ip;
-+    if (ip != null && _alive(runId)) {
-+      try {
-+        check.quality = await ref.read(ipQualityProvider(ip).future);
-+      } on Object {
-+        check.qualityFailed = true;
-+      }
++    if (!_alive(runId)) return;
++    if (ip != null) {
++      check.lookup = _lookups!.lookup(ip);
++      _refresh(runId);
++      await check.lookup.done;
++      if (!_alive(runId)) return;
 +    }
 +    check
 +      ..running = false
@@ -806,13 +1556,14 @@ index 0000000..c647a4a
 +
 +  Future<void> _speedAll(int runId, List<NodeCheck> results) async {
 +    final core = ref.read(coreHandlerProvider);
-+    for (final check in results) {
-+      if (!_alive(runId)) {
-+        return;
-+      }
-+      if (check.ipInfo == null && check.delayMs == null) {
-+        continue;
-+      }
++    final eligible = results
++        .where((check) => check.ipInfo != null || check.delayMs != null)
++        .toList();
++    if (eligible.isEmpty) return;
++    _speedPhase = true;
++    _speedTotal = eligible.length;
++    for (final check in eligible) {
++      if (!_alive(runId)) return;
 +      check.speedRunning = true;
 +      _refresh(runId);
 +      try {
@@ -825,7 +1576,9 @@ index 0000000..c647a4a
 +      } on Object {
 +        check.speed = null;
 +      }
++      if (!_alive(runId)) return;
 +      check.speedRunning = false;
++      _speedDone++;
 +      _refresh(runId);
 +    }
 +  }
@@ -871,6 +1624,7 @@ index 0000000..c647a4a
 +                  onChanged: _running
 +                      ? (_) {}
 +                      : (name) => setState(() {
++                          _lookups?.cancel();
 +                          _groupName = name;
 +                          _results = const [];
 +                          _attempted = false;
@@ -882,7 +1636,12 @@ index 0000000..c647a4a
 +                value: _withSpeed,
 +                onChanged: _running
 +                    ? null
-+                    : (value) => setState(() => _withSpeed = value),
++                    : (value) => setState(() {
++                        _withSpeed = value;
++                        if (!value && _sort == BatchSort.speed) {
++                          _sort = BatchSort.score;
++                        }
++                      }),
 +              ),
 +              if (_withSpeed)
 +                ListItem<int>.options(
@@ -898,7 +1657,11 @@ index 0000000..c647a4a
 +              ListItem<BatchSort>.options(
 +                leading: const GlyphIcon(AppGlyphs.sort),
 +                title: Text(appLocalizations.sort),
-+                options: BatchSort.values,
++                options: [
++                  BatchSort.score,
++                  if (_withSpeed) BatchSort.speed,
++                  BatchSort.delay,
++                ],
 +                value: _sort,
 +                textBuilder: (sort) => switch (sort) {
 +                  BatchSort.score => appLocalizations.batchCheckSortScore,
@@ -929,16 +1692,27 @@ index 0000000..c647a4a
 +                          ),
 +                  ),
 +                ),
-+                if (_results.isNotEmpty) ...[
-+                  const SizedBox(width: 12),
-+                  Text(
-+                    appLocalizations.batchCheckProgress(done, _results.length),
-+                    style: context.listCaptionStyle,
-+                  ),
-+                ],
 +              ],
 +            ),
 +          ),
++          if (_results.isNotEmpty)
++            Padding(
++              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
++              child: Text(
++                !_running
++                    ? appLocalizations.batchCheckProgress(done, _results.length)
++                    : _speedPhase
++                    ? appLocalizations.batchSpeedProgress(
++                        _speedDone,
++                        _speedTotal,
++                      )
++                    : appLocalizations.batchPurityProgress(
++                        done,
++                        _results.length,
++                      ),
++                style: context.listCaptionStyle,
++              ),
++            ),
 +          if (_attempted && _results.isEmpty && !_running) ...[
 +            const SizedBox(height: 16),
 +            Padding(
@@ -955,7 +1729,10 @@ index 0000000..c647a4a
 +              footer: _skipped > 0
 +                  ? appLocalizations.batchCheckSkipped(_skipped)
 +                  : null,
-+              items: [for (final check in sorted) _NodeCheckItem(check: check)],
++              items: [
++                for (final check in sorted)
++                  BatchNodeRow(check: check, withSpeed: _withSpeed),
++              ],
 +            ),
 +          ],
 +        ],
@@ -964,35 +1741,106 @@ index 0000000..c647a4a
 +  }
 +}
 +
-+class _NodeCheckItem extends StatelessWidget {
-+  const _NodeCheckItem({required this.check});
++String _reason(AppLocalizations l, QualityAttempt a) {
++  final status = switch (a.status) {
++    'rateLimited' => l.ipSourceRateLimited,
++    'timeout' => '${l.timeout} 8s',
++    'noType' => l.ipSourceNoType,
++    'ipMismatch' => l.ipSourceIpMismatch,
++    'invalidJson' => l.batchInvalidJson,
++    'failed' => l.serviceFailed,
++    _ => a.status,
++  };
++  final code = a.httpStatus;
++  return [
++    a.source.name,
++    status,
++    if (code != null && code != 200) 'HTTP $code',
++    if (a.retry > 0) l.batchRetried,
++  ].join(' ');
++}
++
++class BatchNodeRow extends StatelessWidget {
++  const BatchNodeRow({super.key, required this.check, required this.withSpeed});
 +
 +  final NodeCheck check;
++  final bool withSpeed;
++
++  Future<void> _details(BuildContext context) async {
++    final l = context.appLocalizations;
++    final snapshot = check.diagnostics();
++    final text = [
++      '${l.outboundIp} ${check.ipInfo?.ip ?? '—'}',
++      '${l.delay} ${check.delayMs ?? '—'} ms',
++      if (check.ipInfo != null) ...[
++        '${l.batchCheckPurity} ${check.score ?? '—'}',
++        if (check.lookup.elapsedMs case final ms?) '${l.total} $ms ms',
++        if (check.lookup.cancelled) l.networkCancelledError,
++        if (check.lookup.internalError) l.serviceFailed,
++        for (final a in check.lookup.attempts)
++          '${_reason(l, a)} · ${a.elapsedMs} ms',
++      ] else
++        '${l.outboundIp} · ${l.serviceFailed}',
++      check.checkedAt?.toLocal().toString() ?? '',
++    ].join('\n');
++    final copy = await dialogs.showMessage(
++      context: context,
++      title: check.proxy.name,
++      message: TextSpan(text: text),
++      confirmText: l.batchCopy,
++      cancelText: l.close,
++    );
++    if (copy != true) return;
++    try {
++      await Clipboard.setData(ClipboardData(text: snapshot));
++      if (context.mounted) {
++        dialogs.showBanner(l.copySuccess, level: BannerLevel.success);
++      }
++    } on Object {
++      if (context.mounted) {
++        dialogs.showBanner(l.error, level: BannerLevel.error);
++      }
++    }
++  }
 +
 +  @override
 +  Widget build(BuildContext context) {
-+    final appLocalizations = context.appLocalizations;
-+    final ipInfo = check.ipInfo;
++    final l = context.appLocalizations;
++    final ip = check.ipInfo;
 +    final quality = check.quality;
 +    final subtitle = [
-+      if (check.running)
++      if (check.qualityFailed)
++        l.batchFailed(
++          check.lookup.internalError
++              ? l.error
++              : check.qualityFailures.isEmpty
++              ? l.ipSourceNoType
++              : check.qualityFailures
++                    .take(2)
++                    .map((a) => _reason(l, a))
++                    .join(', '),
++        ),
++      if (check.running && ip == null)
 +        '…'
-+      else if (ipInfo != null)
-+        '${ipInfo.ip} · ${ipInfo.countryCode}'
-+      else if (check.done)
-+        appLocalizations.serviceFailed,
-+      ?quality?.type.label(context),
-+      if (quality?.organization case final organization?) organization,
-+      if (check.qualityFailed) appLocalizations.serviceFailed,
-+    ].join(' · ');
++      else if (ip != null) ...[
++        [
++          '${ip.ip} · ${ip.countryCode}',
++          ?quality?.type.label(context),
++          ?quality?.organization,
++        ].join(' · '),
++        if (check.score case final score?)
++          '${l.batchCheckPurity} $score'
++        else if (quality != null)
++          l.ipScoreUnavailable,
++      ] else if (check.done)
++        '${l.outboundIp} · ${l.serviceFailed}',
++    ].join('\n');
 +    final trailing = [
-+      if (check.score case final score?)
-+        '${appLocalizations.batchCheckPurity} $score',
 +      if (check.delayMs case final delay?) '$delay ms',
-+      if (check.speedRunning)
++      if (withSpeed && check.speedRunning)
 +        '…'
-+      else if (check.mbps case final mbps?)
-+        formatMbps(mbps),
++      else if (withSpeed && check.mbps != null)
++        formatMbps(check.mbps!),
 +    ].join('\n');
 +    return ListItem(
 +      title: Text(check.proxy.name),
@@ -1001,12 +1849,11 @@ index 0000000..c647a4a
 +          ? null
 +          : Text(
 +              trailing,
++              maxLines: 2,
 +              textAlign: TextAlign.end,
 +              style: context.listCaptionStyle,
 +            ),
-+      onTap: ipInfo == null
-+          ? null
-+          : () => unawaited(showIpQualitySheet(context, ip: ipInfo.ip)),
++      onTap: check.done ? () => unawaited(_details(context)) : null,
 +    );
 +  }
 +}
@@ -1109,17 +1956,80 @@ index 5b61107..c1b7b25 100644
    'mitm.certificate': (api) => api.mitmCertificate(),
    'mitm.generateCertificate': (api) => api.generateMitmCertificate(),
    'mitm.validate': (api) => api.validateMitm({'hostname': <String>[]}),
+diff --git a/test/providers/ip_quality_test.dart b/test/providers/ip_quality_test.dart
+index 198cb6c..53ff519 100644
+--- a/test/providers/ip_quality_test.dart
++++ b/test/providers/ip_quality_test.dart
+@@ -134,6 +134,17 @@ void main() {
+     return (subscription, held);
+   }
+ 
++  test('two concurrent reads of the same IP send one scoring wave', () async {
++    final adapter = _Adapter(succeed: true);
++    final container = build(adapter);
++    final first = container.read(ipQualityProvider(_ip).future);
++    final second = container.read(ipQualityProvider(_ip).future);
++    final hold = container.listen(provider, (_, _) {});
++    addTearDown(hold.close);
++    expect(await first, same(await second));
++    expect(adapter.requests, 3);
++  });
++
+   test('keeps a result after the last listener leaves', () async {
+     final adapter = _Adapter(succeed: true);
+     final container = build(adapter);
 diff --git a/test/views/batch_check_test.dart b/test/views/batch_check_test.dart
 new file mode 100644
-index 0000000..29df115
+index 0000000..f78f3f3
 --- /dev/null
 +++ b/test/views/batch_check_test.dart
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,350 @@
++import 'dart:convert';
++
++import 'package:dio/dio.dart';
++import 'package:fl_clash/common/app_localizations.dart';
++import 'package:fl_clash/common/ip_quality.dart';
 +import 'package:fl_clash/core/core.dart' show RouteStampDto, SpeedResult;
 +import 'package:fl_clash/enum/enum.dart';
 +import 'package:fl_clash/models/models.dart';
++import 'package:fl_clash/providers/providers.dart';
 +import 'package:fl_clash/views/batch_check.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter/widgets.dart';
 +import 'package:flutter_test/flutter_test.dart';
++import 'package:prism_ui/switch.dart';
++
++import '../helpers/test_app.dart';
++
++const _ip = '8.8.8.8';
++
++class _Adapter implements HttpClientAdapter {
++  _Adapter(this.reply);
++
++  final ResponseBody Function(RequestOptions options) reply;
++  final hosts = <String>[];
++
++  @override
++  Future<ResponseBody> fetch(
++    RequestOptions options,
++    Stream<Uint8List>? requestStream,
++    Future<void>? cancelFuture,
++  ) async {
++    hosts.add(options.uri.host);
++    return reply(options);
++  }
++
++  @override
++  void close({bool force = false}) {}
++}
++
++BatchQualityRun _run(_Adapter adapter) {
++  final dio = Dio()..httpClientAdapter = adapter;
++  addTearDown(dio.close);
++  final run = BatchQualityRun(dio);
++  addTearDown(run.cancel);
++  return run;
++}
 +
 +Proxy _proxy(String name, {String? now}) =>
 +    Proxy(name: name, type: 'Shadowsocks', now: now);
@@ -1127,7 +2037,7 @@ index 0000000..29df115
 +NodeCheck _check(String name, {int? delayMs, int? score, double? mbps}) {
 +  final check = NodeCheck(_proxy(name))..delayMs = delayMs;
 +  if (score != null) {
-+    check.quality = IpQuality(
++    check.lookup.quality = IpQuality(
 +      ip: '203.0.113.1',
 +      type: IpType.hosting,
 +      reports: [
@@ -1206,5 +2116,221 @@ index 0000000..29df115
 +  test('formatMbps keeps one decimal below 100', () {
 +    expect(formatMbps(12.34), '12.3 Mbps');
 +    expect(formatMbps(123.4), '123 Mbps');
++  });
++
++  test(
++    'two nodes share one failed lookup with per-source diagnostics',
++    () async {
++      final adapter = _Adapter(
++        (o) => switch (o.uri.host) {
++          'proxycheck.io' => ResponseBody.fromString(
++            '{"status":"denied"}',
++            403,
++          ),
++          'iplocate.io' => ResponseBody.fromString('not-json', 200),
++          'api.ipapi.is' => ResponseBody.fromString('{}', 200),
++          'api.ipquery.io' => ResponseBody.fromString('', 429),
++          _ => ResponseBody.fromString('', 503),
++        },
++      );
++      final run = _run(adapter);
++      final a = _check('a', delayMs: 45)
++        ..ipInfo = const IpInfo(ip: _ip, countryCode: 'US')
++        ..checkedAt = DateTime.utc(2026)
++        ..lookup = run.lookup(_ip);
++      final b = _check('b')..lookup = run.lookup(_ip);
++      expect(b.lookup, same(a.lookup));
++      await a.lookup.done;
++      expect(run.lookup(_ip), same(a.lookup));
++      expect(
++        adapter.hosts,
++        unorderedEquals([
++          'iplocate.io',
++          'api.ipquery.io',
++          'proxycheck.io',
++          'ip-api.com',
++          'api.ipapi.is',
++        ]),
++      );
++      expect(a.qualityFailed, isTrue);
++      expect(a.qualityError, contains('ipQuery'));
++      expect(a.qualityError, contains('proxyCheck'));
++      expect(a.qualityFailures, hasLength(5));
++      expect(a.lookup.sourceFailures, hasLength(5));
++      expect(
++        a.qualityFailures.map((f) => f.status),
++        containsAll(['noType', 'invalidJson', 'rateLimited', 'failed']),
++      );
++      final json = jsonDecode(a.diagnostics()) as Map<String, dynamic>;
++      expect(json['exitIp'], _ip);
++      expect(json['delayMs'], 45);
++      expect(json['node'], 'a');
++      expect(json['elapsedMs'], greaterThanOrEqualTo(0));
++      expect(json['checkedAt'], '2026-01-01T00:00:00.000Z');
++      expect(json['patchVersion'], isNotEmpty);
++      expect(json['upstream'], hasLength(40));
++      for (final source in json['sources'] as List) {
++        expect(source['elapsedMs'], greaterThanOrEqualTo(0));
++        expect(source['retry'], 0);
++        expect(
++          source.keys,
++          unorderedEquals([
++            'source',
++            'status',
++            'elapsedMs',
++            'httpStatus',
++            'retry',
++          ]),
++        );
++      }
++      expect(a.diagnostics(), isNot(contains('not-json')));
++      final scored = _check('z', score: 100, delayMs: 90);
++      for (final sort in BatchSort.values) {
++        expect(compareNodeChecks(a, scored, sort), greaterThan(0));
++      }
++      run.cancel();
++      final fresh = _run(adapter).lookup(_ip);
++      expect(fresh, isNot(same(a.lookup)));
++      await fresh.done;
++      expect(adapter.hosts.where((h) => h == 'api.ipquery.io'), hasLength(2));
++    },
++  );
++
++  test('only a timeout is retried once and a 429 is left alone', () async {
++    final waits = Stopwatch()..start();
++    final retryAt = <int>[];
++    final adapter = _Adapter((o) {
++      if (o.uri.host == 'iplocate.io') {
++        retryAt.add(waits.elapsedMilliseconds);
++        throw DioException.receiveTimeout(
++          requestOptions: o,
++          timeout: const Duration(seconds: 8),
++        );
++      }
++      if (o.uri.host == 'api.ipquery.io') {
++        return ResponseBody.fromString(
++          '{"risk":{"is_datacenter":true,"is_vpn":false,"is_proxy":false,"is_tor":false}}',
++          200,
++        );
++      }
++      return ResponseBody.fromString('', 429);
++    });
++    final result = _run(adapter).lookup(_ip);
++    await result.done;
++    expect(result.quality?.type, IpType.hosting);
++    expect(result.quality?.score, 75);
++    expect(retryAt, hasLength(2));
++    expect(retryAt.last - retryAt.first, greaterThanOrEqualTo(1000));
++    expect(adapter.hosts.where((h) => h == 'proxycheck.io'), hasLength(1));
++    expect(
++      result.attempts
++          .where((a) => a.source == IpQualitySource.ipLocate)
++          .map((a) => a.retry),
++      [0, 1],
++    );
++  });
++
++  test(
++    'mismatched IP is rejected and cancellation skips queued work',
++    () async {
++      final adapter = _Adapter(
++        (o) => o.uri.host == 'api.ipquery.io'
++            ? ResponseBody.fromString(
++                '{"ip":"192.0.2.2","risk":{"is_mobile":true}}',
++                200,
++              )
++            : ResponseBody.fromString('', 503),
++      );
++      final run = _run(adapter);
++      final result = run.lookup(_ip);
++      await result.done;
++      expect(result.failed, isTrue);
++      expect(result.attempts.any((a) => a.status == 'ipMismatch'), isTrue);
++      final queued = run.lookup('192.0.2.1');
++      run.cancel();
++      await queued.done;
++      expect(queued.cancelled, isTrue);
++      expect(adapter.hosts, hasLength(5));
++    },
++  );
++
++  testWidgets('a failed row opens its attempts and copies the snapshot', (
++    tester,
++  ) async {
++    final messenger = tester.binding.defaultBinaryMessenger;
++    String? copied;
++    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
++      if (call.method == 'Clipboard.setData') {
++        copied = (call.arguments as Map)['text'] as String;
++      }
++      return null;
++    });
++    addTearDown(
++      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
++    );
++    final check = _check('Example', delayMs: 123)
++      ..ipInfo = const IpInfo(ip: _ip, countryCode: 'US')
++      ..checkedAt = DateTime.utc(2026)
++      ..done = true;
++    check.lookup
++      ..elapsedMs = 19
++      ..attempts.addAll(const [
++        QualityAttempt(
++          IpQualitySource.proxyCheck,
++          'rateLimited',
++          19,
++          httpStatus: 429,
++        ),
++      ]);
++    await tester.pumpWidget(
++      TestApp(
++        locale: const Locale('en'),
++        child: Center(child: BatchNodeRow(check: check, withSpeed: false)),
++      ),
++    );
++    await tester.pumpAndSettle();
++    expect(find.textContaining('proxyCheck'), findsOneWidget);
++    expect(find.textContaining('HTTP 429'), findsOneWidget);
++    await tester.tap(find.text('Example'));
++    await tester.pumpAndSettle();
++    await tester.tap(find.text(currentAppLocalizations.batchCopy));
++    await tester.pumpAndSettle();
++    expect(copied, check.diagnostics());
++    await tester.pump(const Duration(seconds: 5));
++    await tester.pumpWidget(const SizedBox.shrink());
++  });
++
++  testWidgets('the two stages are visible and disabling speed hides size', (
++    tester,
++  ) async {
++    await tester.pumpWidget(
++      TestApp(
++        locale: const Locale('en'),
++        overrides: [
++          isStartProvider.overrideWithValue(true),
++          groupsProvider.overrideWithValue(const [
++            Group(
++              name: 'Demo',
++              type: GroupType.Selector,
++              all: [Proxy(name: 'DIRECT', type: 'Direct')],
++            ),
++          ]),
++        ],
++        child: const BatchCheckView(),
++      ),
++    );
++    await tester.pumpAndSettle();
++    expect(find.textContaining('Stage 1'), findsOneWidget);
++    expect(find.textContaining('Stage 2'), findsOneWidget);
++    expect(find.text('Download per node'), findsOneWidget);
++    await tester.tap(find.byType(Switch));
++    await tester.pumpAndSettle();
++    expect(find.text('Download per node'), findsNothing);
++    await tester.tap(find.text(currentAppLocalizations.start));
++    await tester.pumpAndSettle();
++    expect(
++      find.text(currentAppLocalizations.batchCheckNoNodes),
++      findsOneWidget,
++    );
 +  });
 +}
